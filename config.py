@@ -8,6 +8,10 @@ VOICES = {
     "en": os.getenv("VOICE", "en-US-AndrewNeural"),   # alternativas: en-US-ChristopherNeural, en-US-AriaNeural
 }
 VOICE_RATE = os.getenv("VOICE_RATE", "+8%")  # un pelín más rápido = más retención
+# Motor de voz: "gemini" (voz de IA dirigida con instrucciones, más natural; si falla se usa edge) o "edge"
+TTS_ENGINE = os.getenv("TTS_ENGINE", "gemini")
+GEMINI_TTS_MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
+GEMINI_VOICE = os.getenv("GEMINI_VOICE", "Puck")
 
 # --- Temas ("de todo") -------------------------------------------------------
 # Cada ejecución elige una categoría distinta a la última. Añade o quita las que quieras.
