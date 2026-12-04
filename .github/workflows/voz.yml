@@ -1,0 +1,37 @@
+name: Prueba de voces
+
+on:
+  workflow_dispatch:
+    inputs:
+      voces:
+        description: "Voces de Gemini a probar, separadas por comas (cada una gasta 1 audio del cupo diario, ~10)"
+        default: "Puck,Fenrir,Sadachbia,Achird"
+
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-base
+      - name: Dependencias
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2-dev pkg-config
+          pip install -r requirements.txt
+      - name: Generar las voces y mandarlas a Discord
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: python -m tools.voice_test "${{ inputs.voces }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voces
+          path: output/*.mp3
