@@ -38,6 +38,11 @@ Reglas:
 - DURACIÓN: narración total entre {wmin} y {wmax} palabras ({secs}), frases muy cortas, sin emojis.
   Ve al grano: si sobra una frase, quítala.
   Cada frase tiene que aportar algo nuevo: nada de relleno ni de repetir lo ya dicho.
+- RITMO HABLADO (se lee con voz sintética, así que el ritmo lo marca el texto): NO escribas todas las frases
+  con la misma longitud ni todas acabadas en punto. Mezcla golpes de 2-4 palabras ("Y funcionó.", "Nadie lo vio
+  venir.") con frases de 12-18 palabras que van seguidas, con comas o "y". Mete al menos UNA pregunta (¿...?)
+  y UNA exclamación (¡...!) a mitad del vídeo, y algún "..." de suspense antes del giro. Usa conectores de
+  conversación ("pero ojo", "y aquí viene lo bueno", "total, que") en vez de frases sueltas tipo lista.
 - Tono ENTRETENIDO y cercano, como un colega contándote un cotilleo increíble: con giros, humor y sorpresa.
   NO es una clase de ciencias: nada de tecnicismos ni explicaciones de libro si el tema no lo pide.
   Si es una historia, cuéntala como una historia (personaje, qué pasó, giro final). Guarda un segundo dato
