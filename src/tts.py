@@ -93,7 +93,14 @@ def chunks(text: str, rng: random.Random) -> list:
         else:
             out.append(s)
             i += 1
-    return out
+    # las frases de 1-3 palabras leídas solas suenan planas/robóticas: van pegadas a la anterior (con su punto)
+    merged = []
+    for k, c in enumerate(out):
+        if k > 1 and len(c.split()) <= 3:
+            merged[-1] = merged[-1] + " " + c
+        else:
+            merged.append(c)
+    return merged
 
 
 def _gap(chunk: str, rng: random.Random) -> float:
@@ -114,12 +121,12 @@ def _synth_varied(text: str, voice: str, out_mp3: str) -> list:
     with tempfile.TemporaryDirectory() as d:
         for k, part in enumerate(parts):
             if k == 0:  # el gancho: un poco más rápido y algo más agudo, con energía
-                rate, pitch = base + 6, 3
-            else:
-                rate = base + rng.choice([-4, -2, 0, 2, 4, 6, 9])
-                pitch = rng.choice([-4, -2, 0, 0, 2, 4, 6])
+                rate, pitch = base + 4, 2
+            else:  # variaciones pequeñas: más allá de esto la voz empieza a sonar artificial
+                rate = base + rng.choice([-2, 0, 0, 2, 4])
+                pitch = rng.choice([-2, 0, 0, 1, 2])
             if part.endswith("?"):
-                pitch += 3
+                pitch += 2
             mp3 = os.path.join(d, f"c{k}.mp3")
             w = asyncio.run(_synth(part, voice, mp3, rate=f"{rate:+d}%", pitch=f"{pitch:+d}Hz"))
             if not w:
