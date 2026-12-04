@@ -851,5 +851,19 @@
     "title": "La ley antiobesidad de Japón",
     "instagram_id": "18183247096442161",
     "youtube_id": "w8HwJ3PJyb8"
+  },
+  {
+    "date": "2026-12-04",
+    "category": "fútbol: anécdotas, récords y momentos legendarios",
+    "style": "animado",
+    "series": "Fútbol de leyenda",
+    "episode": 3,
+    "hook": "5 goles en 9 minutos",
+    "first_line": "Lewandowski metió cinco goles en nueve minutos.",
+    "duration_mode": "corto",
+    "seconds": 24.1,
+    "voice": "gemini:Puck",
+    "topic": "La histórica racha de 5 goles en 9 minutos de Lewandowski",
+    "title": "5 goles en 9 minutos"
   }
 ]
