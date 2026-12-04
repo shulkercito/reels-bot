@@ -12,6 +12,8 @@ VOICE_RATE = os.getenv("VOICE_RATE", "+8%")  # un pelín más rápido = más ret
 TTS_ENGINE = os.getenv("TTS_ENGINE", "gemini")
 GEMINI_TTS_MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
 GEMINI_VOICE = os.getenv("GEMINI_VOICE", "Puck")
+# Prueba de voces: el bot las va turnando y apunta cuál lleva cada vídeo (luego se comparan en Estadísticas)
+GEMINI_VOICES = [v.strip() for v in os.getenv("GEMINI_VOICES", "Puck,Fenrir,Achird").split(",") if v.strip()]
 
 # --- Temas ("de todo") -------------------------------------------------------
 # Cada ejecución elige una categoría distinta a la última. Añade o quita las que quieras.

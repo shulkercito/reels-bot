@@ -25,6 +25,7 @@ import requests
 import config
 
 SR = 24000
+LAST_VOICE = ""  # voz con la que salió el último audio (se guarda en el historial)
 
 
 async def _synth(text: str, voice: str, out_mp3: str, rate=None, pitch="+0Hz") -> list:
@@ -237,6 +238,8 @@ def synth_gemini(text: str, out_mp3: str, voice=None, model=None) -> list:
         words = align.word_times(text, wav, pcm, SR)
         pcm = np.concatenate([pcm, np.zeros(int(0.3 * SR), dtype=np.float32)])
         _encode(pcm, out_mp3)
+    global LAST_VOICE
+    LAST_VOICE = f"gemini:{voice}"
     print(f"[voz] Gemini TTS ({model}, {voice}), {len(pcm) / SR:.1f} s")
     return words
 
@@ -281,6 +284,8 @@ def synthesize(text: str, out_mp3: str, engine=None) -> list:
             try:
                 words = _synth_varied(text, voice, out_mp3)
                 if words and os.path.getsize(out_mp3) > 2000:
+                    global LAST_VOICE
+                    LAST_VOICE = f"edge:{voice}"
                     print(f"[voz] {voice}, entonación variada, {len(chunks(text, random.Random(text)))} trozos")
                     return words
             except Exception as e:
