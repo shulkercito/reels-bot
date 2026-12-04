@@ -56,6 +56,15 @@ def pick_duration(history: list) -> str:
     return "corto" if last == "medio" else "medio"
 
 
+def pick_voice(history: list) -> str:
+    """Turna las voces de Gemini: la menos usada hasta ahora (para compararlas con datos)."""
+    voices = config.GEMINI_VOICES or [config.GEMINI_VOICE]
+    used = [h.get("voice", "") for h in history if (h.get("instagram_id") or h.get("youtube_id"))]
+    count = {v: sum(1 for u in used if u == f"gemini:{v}") for v in voices}
+    last = used[-1].split(":")[-1] if used else ""
+    return min(voices, key=lambda v: (count[v], v == last, voices.index(v)))
+
+
 def apply_duration(mode: str):
     d = config.DURATIONS[mode]
     config.TARGET_WORDS, config.TARGET_SCENES = d["words"], d["scenes"]
@@ -99,6 +108,8 @@ def make_video(script: dict, work: str, demo=False) -> str:
     else:
         render.render(images, durations, voice, ass, out, work, style=style)
     script["seconds"] = round(total, 1)
+    if not demo:
+        script["voice"] = tts.LAST_VOICE
     return out
 
 
@@ -122,6 +133,8 @@ def main():
         print("[guion] generando…")
         script = script_gen.generate(history)
         script["duration_mode"] = script_mode
+        config.GEMINI_VOICE = pick_voice(history)
+        print(f"[voz] voz elegida para este vídeo: {config.GEMINI_VOICE}")
     print(f"[guion] {script['category']} -> {script['topic']}")
 
     assign_series(script, history)
@@ -135,6 +148,7 @@ def main():
              "style": script.get("style"), "series": script.get("series"), "episode": script.get("episode"),
              "hook": script.get("hook_title"), "first_line": script["scenes"][0]["text"] if script.get("scenes") else "",
              "duration_mode": script.get("duration_mode"), "seconds": script.get("seconds"),
+             "voice": script.get("voice", ""),
              "topic": script["topic"], "title": script["title"]}
 
     publish = not args.no_publish and not args.demo and os.getenv("PUBLISH", "false").lower() == "true"
