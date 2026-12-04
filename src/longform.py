@@ -313,7 +313,7 @@ def make(history, theme=None, n=None, demo=False):
             words = fake_tts(narration, voice)
         else:
             from src import tts
-            words = tts.synthesize(narration, voice)
+            words = tts.synthesize(narration, voice, engine="edge")  # el cupo gratis de Gemini TTS es para los Shorts
         total = render.audio_duration(voice)
         durs = render.scene_timings(st["scenes"], words, total)
         ass = f"{work}/subs{k:02d}.ass"

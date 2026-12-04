@@ -16,8 +16,11 @@ import tempfile
 import time
 import wave
 
+import base64
+
 import edge_tts
 import numpy as np
+import requests
 
 import config
 
@@ -166,8 +169,111 @@ def _squeeze_pauses(words: list, out_mp3: str, max_gap=0.30) -> list:
     return new
 
 
-def synthesize(text: str, out_mp3: str) -> list:
-    """Devuelve [{word, start, end}] en segundos. Reintenta y, si hace falta, cambia de voz."""
+# ---------- Gemini TTS: voz de IA que se dirige con instrucciones (cupo gratis ~10 audios/día) ----------
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+GEMINI_STYLE = os.getenv("TTS_STYLE", (
+    "Narrador español de España (castellano peninsular, no latino) de vídeos virales de curiosidades. "
+    "Habla como un colega que te cuenta un cotilleo increíble: cercano, con energía y ritmo ágil, "
+    "sorprendido en los giros, con micro-pausas dramáticas antes del dato clave y la entonación de una "
+    "conversación real, nunca de locutor leyendo."))
+
+
+def _gemini_tts(text: str, voice: str, model: str) -> bytes:
+    body = {
+        "model": model,
+        "input": [{"type": "user_input", "content": [{
+            "type": "text", "text": text,
+            "annotations": [{"type": "speech_metadata", "style": GEMINI_STYLE}]}]}],
+        "response_format": {"type": "audio"},
+        "generation_config": {"speech_config": [{"voice": voice}]},
+    }
+    r = requests.post(GEMINI_URL, headers={"x-goog-api-key": config.LLM_API_KEY, "Content-Type": "application/json"},
+                      json=body, timeout=180)
+    if r.status_code != 200:
+        raise RuntimeError(f"{r.status_code}: {r.text[:300]}")
+    data = None
+    for step in r.json().get("steps", []):
+        if step.get("type") == "model_output":
+            for c in step.get("content", []):
+                if c.get("type") == "audio" and c.get("data"):
+                    data = c["data"]
+    if not data:
+        raise RuntimeError("respuesta sin audio")
+    return base64.b64decode(data)
+
+
+def gemini_text(text: str) -> str:
+    """Texto para Gemini: una micro-pausa antes del giro (los '...') y nada más; el estilo hace el resto."""
+    return re.sub(r"\s*(\.\.\.|…)\s*", "... <short pause> ", text).strip()
+
+
+def synth_gemini(text: str, out_mp3: str, voice=None, model=None) -> list:
+    from src import align
+    voice = voice or config.GEMINI_VOICE
+    model = model or config.GEMINI_TTS_MODEL
+    wav_bytes = None
+    for n in range(2):
+        try:
+            wav_bytes = _gemini_tts(gemini_text(text), voice, model)
+            break
+        except Exception as e:
+            print(f"[voz] Gemini TTS intento {n + 1} falló: {e}")
+            if "429" in str(e) or n == 1:
+                raise
+            time.sleep(20)
+    with tempfile.TemporaryDirectory() as d:
+        raw = os.path.join(d, "g.wav")
+        with open(raw, "wb") as f:
+            f.write(wav_bytes)
+        pcm = _decode(raw)
+        # recorta silencios largos (>0,45 s) que a veces deja el modelo, sin tocar las pausas naturales
+        pcm = _limit_silences(pcm, 0.45)
+        wav = os.path.join(d, "clean.wav")
+        with wave.open(wav, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            w.writeframes(np.clip(pcm, -32768, 32767).astype(np.int16).tobytes())
+        words = align.word_times(text, wav, pcm, SR)
+        pcm = np.concatenate([pcm, np.zeros(int(0.3 * SR), dtype=np.float32)])
+        _encode(pcm, out_mp3)
+    print(f"[voz] Gemini TTS ({model}, {voice}), {len(pcm) / SR:.1f} s")
+    return words
+
+
+def _limit_silences(pcm: np.ndarray, max_s: float) -> np.ndarray:
+    frame = int(0.02 * SR)
+    n = len(pcm) // frame
+    if n == 0:
+        return pcm
+    rms = np.sqrt(np.mean(pcm[: n * frame].reshape(n, frame) ** 2, axis=1))
+    silent = rms < max(rms.max() * 0.02, 30)
+    keep = np.ones(n, dtype=bool)
+    maxf = int(max_s / 0.02)
+    i = 0
+    while i < n:
+        if silent[i]:
+            j = i
+            while j < n and silent[j]:
+                j += 1
+            lim = 3 if i == 0 else maxf  # al principio casi nada de silencio
+            if j - i > lim:
+                keep[i + lim // 2: j - (lim - lim // 2)] = False
+            i = j
+        else:
+            i += 1
+    out = pcm[: n * frame].reshape(n, frame)[keep].ravel()
+    return np.concatenate([out, pcm[n * frame:]])
+
+
+def synthesize(text: str, out_mp3: str, engine=None) -> list:
+    """Devuelve [{word, start, end}] en segundos. Primero Gemini TTS (si está activado); si falla, edge-tts."""
+    engine = engine or config.TTS_ENGINE
+    if engine == "gemini" and config.LLM_API_KEY:
+        try:
+            return synth_gemini(text, out_mp3)
+        except Exception as e:
+            print(f"[voz] Gemini TTS no disponible ({str(e)[:150]}); uso la voz de Microsoft")
     first = config.VOICES[config.LANGUAGE]
     voices = [first] + [v for v in FALLBACK.get(config.LANGUAGE, []) if v != first]
     if os.getenv("VOICE_VARIED", "1") != "0":
