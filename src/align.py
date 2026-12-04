@@ -35,7 +35,12 @@ def whisper_words(wav: str, lang="es") -> list:
     from faster_whisper import WhisperModel
     if _MODEL is None:
         _MODEL = WhisperModel("base", device="cpu", compute_type="int8")
-    segs, _ = _MODEL.transcribe(wav, language=lang, word_timestamps=True, beam_size=1, vad_filter=False)
+    import subprocess
+    # se le pasa el audio ya decodificado (16 kHz) para no depender de PyAV, que a veces choca de versión
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", wav, "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+                         check=True, capture_output=True).stdout
+    audio = np.frombuffer(raw, dtype=np.float32)
+    segs, _ = _MODEL.transcribe(audio, language=lang, word_timestamps=True, beam_size=1, vad_filter=False)
     words = []
     for s in segs:
         for w in s.words or []:
