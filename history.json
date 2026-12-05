@@ -867,5 +867,21 @@
     "title": "El futbolista que nunca jugó",
     "instagram_id": "18150295267579860",
     "youtube_id": "pm1J8hBSVAg"
+  },
+  {
+    "date": "2026-12-05",
+    "category": "anécdota increíble de un famoso",
+    "style": "animado",
+    "series": "Famosos al desnudo",
+    "episode": 3,
+    "hook": "Steve Jobs tiró el iPod",
+    "first_line": "Steve Jobs tiró un iPod al acuario.",
+    "duration_mode": "corto",
+    "seconds": 23.7,
+    "voice": "gemini:Fenrir",
+    "topic": "Steve Jobs tiró el iPod al acuario",
+    "title": "La prueba del acuario de Steve Jobs",
+    "instagram_id": "17948209806090868",
+    "youtube_id": "dTB3Gv-BLMw"
   }
 ]
