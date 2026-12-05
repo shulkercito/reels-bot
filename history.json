@@ -851,5 +851,21 @@
     "title": "La ley antiobesidad de Japón",
     "instagram_id": "18183247096442161",
     "youtube_id": "w8HwJ3PJyb8"
+  },
+  {
+    "date": "2026-12-05",
+    "category": "fútbol: anécdotas, récords y momentos legendarios",
+    "style": "animado",
+    "series": "Fútbol de leyenda",
+    "episode": 3,
+    "hook": "Futbolista 20 años sin jugar",
+    "first_line": "Fue futbolista profesional veinte años sin jugar.",
+    "duration_mode": "medio",
+    "seconds": 37.9,
+    "voice": "gemini:Puck",
+    "topic": "La historia de Carlos Kaiser, el futbolista que no jugó",
+    "title": "El futbolista que nunca jugó",
+    "instagram_id": "18150295267579860",
+    "youtube_id": "pm1J8hBSVAg"
   }
 ]
