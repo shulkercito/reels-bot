@@ -883,5 +883,21 @@
     "title": "La prueba del acuario de Steve Jobs",
     "instagram_id": "17948209806090868",
     "youtube_id": "dTB3Gv-BLMw"
+  },
+  {
+    "date": "2026-12-06",
+    "category": "historia real tan loca que parece inventada",
+    "style": "animado",
+    "series": "Parece inventado",
+    "episode": 5,
+    "hook": "Pepsi compró diecisiete submarinos soviéticos",
+    "first_line": "Pepsi compró diecisiete submarinos soviéticos.",
+    "duration_mode": "medio",
+    "seconds": 35.9,
+    "voice": "gemini:Achird",
+    "topic": "La flota militar de Pepsi",
+    "title": "Cuando Pepsi tuvo una armada",
+    "instagram_id": "18186418207429871",
+    "youtube_id": "Cfzxks31tGc"
   }
 ]
