@@ -899,5 +899,21 @@
     "title": "Cuando Pepsi tuvo una armada",
     "instagram_id": "18186418207429871",
     "youtube_id": "Cfzxks31tGc"
+  },
+  {
+    "date": "2026-12-06",
+    "category": "videojuegos: secretos y curiosidades",
+    "style": "animado",
+    "series": "Secretos gamer",
+    "episode": 4,
+    "hook": "Dificultad nacida por error",
+    "first_line": "La dificultad de Space Invaders nació por error",
+    "duration_mode": "corto",
+    "seconds": 27.8,
+    "voice": "gemini:Puck",
+    "topic": "El origen accidental de la dificultad en Space Invaders",
+    "title": "El bug que inventó la dificultad",
+    "instagram_id": "18136352579503858",
+    "youtube_id": "BCd0SCwB5zc"
   }
 ]
