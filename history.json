@@ -963,5 +963,21 @@
     "title": "La sangre real de DiCaprio en Django",
     "instagram_id": "18140946400735213",
     "youtube_id": "ojYWBbdddAU"
+  },
+  {
+    "date": "2026-12-08",
+    "category": "inventos y accidentes que cambiaron el mundo",
+    "style": "animado",
+    "series": "Inventado por error",
+    "episode": 4,
+    "hook": "Play-Doh nació limpiando hollín",
+    "first_line": "Play-Doh nació como limpiador de hollín.",
+    "duration_mode": "corto",
+    "seconds": 26.5,
+    "voice": "gemini:Fenrir",
+    "topic": "La invención accidental de Play-Doh",
+    "title": "El origen sucio de Play-Doh",
+    "instagram_id": "18112018658253225",
+    "youtube_id": "6IRp7D1HAL8"
   }
 ]
