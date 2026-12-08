@@ -931,5 +931,21 @@
     "title": "El fraude del Monopoly de McDonald's",
     "instagram_id": "18185499814429097",
     "youtube_id": "L9ZEVzvnt3s"
+  },
+  {
+    "date": "2026-12-08",
+    "category": "personaje histórico con una vida de película",
+    "style": "animado",
+    "series": "Vidas de película",
+    "episode": 4,
+    "hook": "Tres tiros para matar a Rasputín",
+    "first_line": "Intentaron envenenarlo, pero no surtió efecto.",
+    "duration_mode": "corto",
+    "seconds": 21.8,
+    "voice": "gemini:Achird",
+    "topic": "La historia real de Rasputín y su increíble resistencia al envenenamiento y disparos",
+    "title": "El hombre que no se podía morir",
+    "instagram_id": "18107814803368172",
+    "youtube_id": "-iGmXSra-8o"
   }
 ]
