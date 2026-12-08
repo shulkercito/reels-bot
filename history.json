@@ -947,5 +947,21 @@
     "title": "El hombre que no se podía morir",
     "instagram_id": "18107814803368172",
     "youtube_id": "-iGmXSra-8o"
+  },
+  {
+    "date": "2026-12-08",
+    "category": "cine y series: secretos de rodaje y curiosidades",
+    "style": "animado",
+    "series": "Detrás de cámara",
+    "episode": 1,
+    "hook": "SANGRE REAL EN DJANGO",
+    "first_line": "Leonardo DiCaprio sangró de verdad en Django.",
+    "duration_mode": "medio",
+    "seconds": 32.5,
+    "voice": "gemini:Puck",
+    "topic": "La sangre real de Leonardo DiCaprio en Django Unchained",
+    "title": "La sangre real de DiCaprio en Django",
+    "instagram_id": "18140946400735213",
+    "youtube_id": "ojYWBbdddAU"
   }
 ]
