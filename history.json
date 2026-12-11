@@ -1043,5 +1043,21 @@
     "title": "El sprint en tacones más rápido del mundo",
     "instagram_id": "18290829982295648",
     "youtube_id": "Y_orRFiNCck"
+  },
+  {
+    "date": "2026-12-11",
+    "category": "videojuegos: secretos y curiosidades",
+    "style": "animado",
+    "series": "Secretos gamer",
+    "episode": 5,
+    "hook": "Las nubes son arbustos",
+    "first_line": "Las nubes de Mario son arbustos.",
+    "duration_mode": "medio",
+    "seconds": 37.5,
+    "voice": "gemini:Puck",
+    "topic": "El truco de las nubes y arbustos en Super Mario Bros",
+    "title": "El gran secreto de Super Mario",
+    "instagram_id": "18134500345853722",
+    "youtube_id": "vJ7BQwBFU1o"
   }
 ]
