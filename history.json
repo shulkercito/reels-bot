@@ -1075,5 +1075,21 @@
     "title": "La flecha secreta del coche",
     "instagram_id": "17970967479210355",
     "youtube_id": "iHeEac1lZA0"
+  },
+  {
+    "date": "2026-12-12",
+    "category": "personaje histórico con una vida de película",
+    "style": "animado",
+    "series": "Vidas de película",
+    "episode": 5,
+    "hook": "Condecorado por Hitler e Inglaterra",
+    "first_line": "Hitler y los ingleses condecoraron al mismo hombre.",
+    "duration_mode": "medio",
+    "seconds": 44.1,
+    "voice": "gemini:Achird",
+    "topic": "La historia real de Juan Pujol García, el agente Garbo",
+    "title": "El espía que engañó a Hitler",
+    "instagram_id": "18128613895932800",
+    "youtube_id": "RcLYLu2F0Ys"
   }
 ]
