@@ -1059,5 +1059,21 @@
     "title": "El gran secreto de Super Mario",
     "instagram_id": "18134500345853722",
     "youtube_id": "vJ7BQwBFU1o"
+  },
+  {
+    "date": "2026-12-12",
+    "category": "trucos y datos útiles para la vida diaria",
+    "style": "animado",
+    "series": "Truco del día",
+    "episode": 2,
+    "hook": "La flecha secreta del coche",
+    "first_line": "Tu coche tiene una flecha secreta.",
+    "duration_mode": "corto",
+    "seconds": 23.9,
+    "voice": "gemini:Fenrir",
+    "topic": "La flecha del indicador de gasolina en los coches",
+    "title": "La flecha secreta del coche",
+    "instagram_id": "17970967479210355",
+    "youtube_id": "iHeEac1lZA0"
   }
 ]
