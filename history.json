@@ -1107,5 +1107,21 @@
     "title": "El robo del siglo con laca de pelo",
     "instagram_id": "18105961511184603",
     "youtube_id": "M3O8JATMCHE"
+  },
+  {
+    "date": "2026-12-13",
+    "category": "inventos y accidentes que cambiaron el mundo",
+    "style": "animado",
+    "series": "Inventado por error",
+    "episode": 5,
+    "hook": "El pegamento inútil del Post-it",
+    "first_line": "Un pegamento inútil creó el Post-it.",
+    "duration_mode": "medio",
+    "seconds": 37.5,
+    "voice": "gemini:Fenrir",
+    "topic": "La invención accidental del Post-it",
+    "title": "El pegamento que no pegaba",
+    "instagram_id": "18421858663083047",
+    "youtube_id": "7iwFuAH-JTI"
   }
 ]
