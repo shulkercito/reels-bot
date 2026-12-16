@@ -553,6 +553,7 @@ def draw_keyword(ctx, text, t, y=400):
         e = ctx.text_extents(text)
     ctx.translate(W / 2, y + 6 * math.sin(t * 3))
     ctx.rotate(-0.04 + 0.015 * math.sin(t * 2))
+    k *= 1 + 0.9 * math.exp(-max(t, 0) * 12)  # golpe de sello
     ctx.scale(k, k)
     ctx.move_to(-e.width / 2 - e.x_bearing, -e.height / 2 - e.y_bearing)
     ctx.text_path(text)
@@ -679,10 +680,14 @@ def draw_scene(ctx, sc, t, dur, idx):
         kk = ease_out_back((t - 0.2 - 0.28 * k) / 0.35)
         if kk <= 0:
             continue
+        if k == 0:
+            sc["_focus_obj"] = (px, py)
+        fly = 1 - min(kk, 1.0)  # llegan volando desde un lado, girando
+        side = 1 if (idx + k) % 2 else -1
         ctx.save()
-        ctx.translate(px, py + 14 * math.sin(t * 2.5 + k))
-        ctx.rotate(0.12 * math.sin(t * 1.8 + k * 2))
-        ctx.scale(kk, kk)
+        ctx.translate(px + side * 650 * fly, py + 14 * math.sin(t * 2.5 + k) - 380 * fly)
+        ctx.rotate(0.12 * math.sin(t * 1.8 + k * 2) + side * 2.4 * fly)
+        ctx.scale(max(kk, 0.6), max(kk, 0.6))
         size = 95 if (len(props) > 1 or creature or sticker is not None or icon) else 135
         if str(name).startswith("emoji:"):
             emoji.draw(ctx, name[6:], 0, 0, size * 2.1, t)
@@ -690,13 +695,31 @@ def draw_scene(ctx, sc, t, dur, idx):
             draw_prop(ctx, name, size, t)
         ctx.restore()
 
-    # personajes
+    # personajes: entrada distinta en cada escena (aparece, entra deslizando o cae de arriba)
+    entry = idx % 3 if action not in ("walk", "run") and not sc.get("_cont") else 0
+    ex, ey, sq = 0.0, 0.0, 1.0
+    if entry == 1:
+        k_in = ease_out(min(t / 0.35, 1.0))
+        ex = (-1 if mx < W / 2 else 1) * 700 * (1 - k_in)
+    elif entry == 2:
+        k_in = ease_out_back(t / 0.42, 1.4)
+        ey = -900 * (1 - min(k_in, 1.0))
+        land_t = t - 0.3
+        sq = 1 - 0.12 * math.exp(-land_t * 12) * (land_t > 0)  # aplastado al aterrizar
     ctx.save()
-    ctx.translate(mx, FEET)
-    ctx.scale(pop, pop)
+    ctx.translate(mx + ex, FEET + ey)
+    ctx.scale(pop if entry == 0 else 1.0 / max(sq, 0.5) ** 0.5, (pop if entry == 0 else sq))
     ctx.translate(-mx, -FEET)
     draw_char(ctx, mx, FEET, nscale, pose, expr, shirt, facing, t, True, idx * 1.7)
     ctx.restore()
+    head = (mx + ex + pose["dx"], FEET + ey - 560 * nscale + pose["y"] * nscale)
+    sc["_focus_head"] = head
+    if creature:
+        sc["_focus_obj"] = (cr_x, FEET - 330 * cr_scale)
+    elif sticker is not None or (icon and not (zoom or chart)):
+        sc["_focus_obj"] = (775, FEET - 300)
+    if not (zoom or chart):
+        draw_reaction(ctx, expr, action, head, 78 * nscale, t, idx)
     if zoom:  # lupa que muestra el proceso por dentro
         anchor = None
         if creature:
@@ -718,8 +741,187 @@ def draw_scene(ctx, sc, t, dur, idx):
             ctx.restore()
     ctx.restore()
 
-    if not (isinstance(sc.get("chart"), dict) and sc["chart"].get("type")) and not sc.get("_nokw"):
-        draw_keyword(ctx, sc.get("keyword", ""), t - 0.1)
+    # la palabra clave ya no se dibuja aquí: va fuera de la cámara, en el "momento de impacto" (draw_impact)
+
+
+# ---------------------------------------------------------------- reacciones y momento de impacto
+def draw_reaction(ctx, expr, action, head, R, t, idx):
+    """Pequeños efectos junto a la cabeza según la emoción: ¡!, ?, sudor, vapor, brillos, lágrimas."""
+    hx, hy = head
+    k = ease_out_back((t - 0.35) / 0.3)
+    if k <= 0:
+        return
+    kind = {"shocked": "bang", "scared": "sweat", "thinking": "question", "angry": "steam",
+            "happy": "sparkle", "sad": "tear"}.get(expr)
+    if action in ("celebrate", "jump"):
+        kind = "sparkle"
+    if action == "shocked":
+        kind = "bang"
+    if not kind:
+        return
+    ctx.save()
+    if kind in ("bang", "question"):
+        ctx.translate(hx + R * 1.5, hy - R * 1.55 - 10 * abs(math.sin(t * 5)))
+        ctx.rotate(0.15 * math.sin(t * 4))
+        ctx.scale(k, k)
+        draw_prop(ctx, "exclamation" if kind == "bang" else "question", R * 0.85, t)
+        if kind == "bang":  # rayitas de sorpresa alrededor de la cabeza
+            ctx.restore()
+            ctx.save()
+            ctx.set_source_rgb(*INK)
+            ctx.set_line_width(R * 0.11)
+            ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+            for a in (-2.4, -1.9, -1.2, -0.7):
+                r1, r2 = R * 1.25, R * (1.6 + 0.12 * math.sin(t * 9 + a))
+                ctx.move_to(hx + r1 * math.cos(a), hy + r1 * math.sin(a))
+                ctx.line_to(hx + r2 * math.cos(a), hy + r2 * math.sin(a))
+                ctx.stroke()
+    elif kind in ("sweat", "tear"):
+        for j in range(2 if kind == "sweat" else 1):
+            ph = (t * 1.3 + j * 0.5) % 1.0
+            x = hx + (R * 1.05 if kind == "sweat" else R * 0.35) * (1 if j == 0 else -1)
+            y = hy - R * 0.3 + ph * R * 1.6 if kind == "sweat" else hy + R * 0.1 + ph * R * 1.4
+            s_ = R * (0.22 if kind == "sweat" else 0.16) * k
+            ctx.new_path()
+            ctx.move_to(x, y - s_ * 1.8)
+            ctx.curve_to(x + s_ * 1.2, y - s_ * 0.2, x + s_, y + s_, x, y + s_)
+            ctx.curve_to(x - s_, y + s_, x - s_ * 1.2, y - s_ * 0.2, x, y - s_ * 1.8)
+            ctx.set_source_rgba(0.35, 0.75, 1.0, 1 - ph * 0.6)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*INK)
+            ctx.set_line_width(4)
+            ctx.stroke()
+    elif kind == "steam":
+        for j in (-1, 1):
+            ph = (t * 1.6 + (j + 1) * 0.3) % 1.0
+            x = hx + j * R * (0.9 + 0.5 * ph)
+            y = hy - R * (1.1 + ph * 1.2)
+            ctx.arc(x, y, R * (0.18 + 0.25 * ph) * k, 0, 2 * math.pi)
+            ctx.set_source_rgba(1, 1, 1, 0.9 * (1 - ph))
+            ctx.fill_preserve()
+            ctx.set_source_rgba(*INK, 0.6 * (1 - ph))
+            ctx.set_line_width(4)
+            ctx.stroke()
+    elif kind == "sparkle":
+        for j in range(4):
+            a = j * 1.57 + t * 0.8
+            r = R * (1.6 + 0.2 * math.sin(t * 3 + j))
+            tw = 0.6 + 0.4 * math.sin(t * 7 + j * 2)
+            ctx.save()
+            ctx.translate(hx + r * math.cos(a), hy - R * 0.4 + r * math.sin(a) * 0.8)
+            ctx.scale(k * tw, k * tw)
+            _star_path(ctx, R * 0.28, 4, 0.3)
+            ctx.set_source_rgb(1, 0.86, 0.1)
+            ctx.fill_preserve()
+            ctx.set_source_rgb(*INK)
+            ctx.set_line_width(4)
+            ctx.stroke()
+            ctx.restore()
+    ctx.restore()
+
+
+_NUM = re.compile(r"(?<![\w])(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)(\s*%|\s+(?:millones|millón|mil|billones|años|kilos|kg|km|metros|euros|dólares|veces|horas|días|minutos|segundos))?",
+                  re.IGNORECASE)
+
+
+def scene_number(text: str) -> str:
+    """El dato numérico de la frase ("1995", "20 MILLONES", "3.000 €"), o "" si no hay."""
+    best = ""
+    for m in _NUM.finditer(text or ""):
+        cand = (m.group(1) + (m.group(2) or "")).strip()
+        if len(re.sub(r"\D", "", m.group(1))) == 1 and not m.group(2):
+            continue  # un "2" suelto no impresiona
+        if len(cand) > len(best):
+            best = cand
+    return best.upper()
+
+
+def impact_info(sc: dict, dur: float):
+    """Qué se enseña en grande y cuándo: el número de la frase o la palabra clave, en el momento en que se dice."""
+    text = sc.get("text", "")
+    num = scene_number(text)
+    kw = num or (sc.get("keyword") or "")
+    if not kw:
+        return "", 0.0, False
+    words = text.split()
+    first = re.sub(r"[^\w]", "", kw.split()[0].lower())
+    pos = 0.35
+    for n, w in enumerate(words):
+        if first and re.sub(r"[^\w]", "", w.lower()).startswith(first):
+            pos = n / max(len(words), 1)
+            break
+    t_hit = min(max(0.25, dur * pos - 0.05), max(dur - 0.9, 0.25))
+    return kw, t_hit, bool(num)
+
+
+def draw_speedlines(ctx, k):
+    """Líneas de velocidad tipo cómic desde los bordes (k: 1 = recién empezado, 0 = desaparecido)."""
+    if k <= 0:
+        return
+    rnd = random.Random(7)
+    ctx.save()
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    cx, cy = W / 2, H * 0.45
+    for j in range(34):
+        a = j / 34 * 2 * math.pi + rnd.uniform(-0.05, 0.05)
+        r0 = rnd.uniform(560, 760) + (1 - k) * 220
+        ctx.move_to(cx + r0 * math.cos(a), cy + r0 * math.sin(a) * 1.6)
+        ctx.line_to(cx + 1500 * math.cos(a), cy + 1500 * math.sin(a) * 1.6)
+        ctx.set_source_rgba(1, 1, 1, 0.55 * k)
+        ctx.set_line_width(rnd.uniform(6, 16))
+        ctx.stroke()
+    ctx.restore()
+
+
+def draw_big_number(ctx, text, t, y=520):
+    """Número gigante que cae como un sello y se queda latiendo."""
+    if t < 0:
+        return
+    stamp = 1 + 1.3 * math.exp(-t * 14)
+    k = min(t / 0.08, 1.0)
+    ctx.save()
+    ctx.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    size = 230 if len(text) <= 6 else 170
+    ctx.set_font_size(size)
+    e = ctx.text_extents(text)
+    if e.width > 980:
+        size *= 980 / e.width
+        ctx.set_font_size(size)
+        e = ctx.text_extents(text)
+    ctx.translate(W / 2, y + 5 * math.sin(t * 3))
+    ctx.rotate(-0.06 + 0.02 * math.sin(t * 2))
+    s_ = stamp * (1 + 0.02 * math.sin(t * 6))
+    ctx.scale(s_, s_)
+    ctx.move_to(-e.width / 2 - e.x_bearing, -e.height / 2 - e.y_bearing)
+    ctx.text_path(text)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    ctx.set_source_rgba(*INK, k)
+    ctx.set_line_width(34)
+    ctx.stroke_preserve()
+    ctx.set_source_rgba(1, 1, 1, k)
+    ctx.set_line_width(14)
+    ctx.stroke_preserve()
+    ctx.set_source_rgba(0.93, 0.15, 0.2, k)
+    ctx.fill()
+    ctx.restore()
+
+
+def draw_impact(ctx, sc, t, dur):
+    """Momento de impacto de la escena: líneas de velocidad + número gigante o palabra clave como un sello."""
+    if sc.get("_nokw") or (isinstance(sc.get("chart"), dict) and sc["chart"].get("type")):
+        return
+    kw, t_hit, is_num = sc.get("_impact") or ("", 0.0, False)
+    if not kw:
+        return
+    dt = t - t_hit
+    if dt < 0:
+        return
+    draw_speedlines(ctx, 1 - dt / 0.45 if dt < 0.45 else 0)
+    busy = bool(sc.get("zoom"))
+    if is_num:
+        draw_big_number(ctx, kw, dt, y=420 if busy else 520)
+    else:
+        draw_keyword(ctx, kw, dt, y=400 if busy else 500)
 
 
 _STICKERS = {}
@@ -902,19 +1104,55 @@ def render_silent(scenes: list, durations: list, out_mp4: str, hook: str = "", s
             if start < 3.0:
                 sc_["_nokw"] = True
             start += d_
+    for j, (sc_, d_) in enumerate(zip(scenes, durations)):
+        sc_["_impact"] = impact_info(sc_, d_)
+
+    def camera(j, tt, dd):
+        """Encuadre de la escena: zoom base, primer plano a mitad y golpe de zoom en el momento de impacto."""
+        sc_ = scenes[j]
+        busy = bool(sc_.get("zoom") or (isinstance(sc_.get("chart"), dict) and sc_["chart"].get("type")))
+        crowded = bool(sc_.get("second") or sc_.get("creature") or sc_.get("icon") or sc_.get("_sticker"))
+        z = 1.12 if busy else (1.2 if crowded else 1.3)
+        piv = 1560 if busy else 1640  # dónde queda el suelo en pantalla
+        close = (not busy and not sc_.get("_cont") and dd >= 2.6 and sc_.get("action") not in ("walk", "run")
+                 and tt >= max(1.3, dd * 0.5))
+        focus = None
+        if close:
+            focus = sc_.get("_focus_obj") if (j % 2 and sc_.get("_focus_obj")) else sc_.get("_focus_head")
+        kw, t_hit, _ = sc_.get("_impact") or ("", 0.0, False)
+        dt = tt - t_hit
+        punch = 0.09 * math.exp(-dt * 7) if kw and dt >= 0 and not sc_.get("_nokw") else 0.0
+        shake = 10 * math.exp(-dt * 10) * math.sin(dt * 70) if punch else 0.0
+        return z, piv, focus, punch, shake
+
     def shot(c, j, tt, dd):
-        """Cámara que se mueve sola: acercamiento lento y un leve desplazamiento lateral (alterna por escena)."""
+        """Cámara cerrada sobre la acción; se mueve sola (acercamiento lento y leve desplazamiento lateral)."""
         k = min(max(tt / max(dd, 0.1), 0.0), 1.2)
         side = j
         while side > 0 and scenes[side].get("_cont"):  # la lupa continúa: la cámara se queda donde estaba
             side -= 1
             k = 1.0
-        z = 1.0 + 0.045 * k
+        z, piv, focus, punch, shake = camera(j, tt, dd)
+        z *= 1.0 + 0.045 * k
         dx = (1 if side % 2 else -1) * 12 * k
         c.save()
-        c.translate(W / 2 + dx, H * 0.45)
+        c.translate(shake, shake * 0.6)
+        if focus:  # primer plano: lleva el foco al centro con zoom extra (corte seco, sin transición)
+            zc = 1.42
+            zt = z * zc
+            fx = min(max(focus[0], W / 2 / zt + 5), W - W / 2 / zt - 5)
+            fy = min(max(focus[1], 900 / zt + 5), H - (H - 900) / zt - 5)
+            sx_, sy_ = W / 2 + dx + (fx - W / 2) * z, piv + (fy - FEET) * z
+            c.translate(W / 2, 900)
+            c.scale(zc * (1 + punch), zc * (1 + punch))
+            c.translate(-sx_, -sy_)
+        elif punch:
+            c.translate(W / 2, H * 0.45)
+            c.scale(1 + punch, 1 + punch)
+            c.translate(-W / 2, -H * 0.45)
+        c.translate(W / 2 + dx, piv)
         c.scale(z, z)
-        c.translate(-W / 2, -H * 0.45)
+        c.translate(-W / 2, -FEET)
         draw_scene(c, scenes[j], tt, dd, j)
         c.restore()
 
@@ -932,6 +1170,8 @@ def render_silent(scenes: list, durations: list, out_mp4: str, hook: str = "", s
             c.restore()
         else:
             shot(c, i, t, dur)
+        if not (i > 0 and t < TR):
+            draw_impact(c, sc, t, dur)
         draw_series(c, series)
         draw_hook(c, hook, T, word=hook_word)
         draw_follow(c, series, T, total)

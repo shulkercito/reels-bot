@@ -13,7 +13,8 @@ TTS_ENGINE = os.getenv("TTS_ENGINE", "gemini")
 GEMINI_TTS_MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
 GEMINI_VOICE = os.getenv("GEMINI_VOICE", "Puck")
 # Prueba de voces: el bot las va turnando y apunta cuál lleva cada vídeo (luego se comparan en Estadísticas)
-GEMINI_VOICES = [v.strip() for v in os.getenv("GEMINI_VOICES", "Puck,Fenrir,Achird").split(",") if v.strip()]
+# Puck ganó la prueba de voces (13/12; antes se turnaban Puck, Fenrir y Achird)
+GEMINI_VOICES = [v.strip() for v in os.getenv("GEMINI_VOICES", "Puck").split(",") if v.strip()]
 
 # --- Temas ("de todo") -------------------------------------------------------
 # Cada ejecución elige una categoría distinta a la última. Añade o quita las que quieras.
@@ -144,7 +145,7 @@ DURATIONS = {
     "corto": {"words": (62, 72), "scenes": (5, 7), "label": "~25 s"},
     "medio": {"words": (102, 116), "scenes": (8, 11), "label": "~40 s"},
 }
-DURATION_MODE = (os.getenv("DURATION_MODE", "") or "ab").strip().lower()
+DURATION_MODE = (os.getenv("DURATION_MODE", "") or "medio").strip().lower()
 # valores por defecto (los usa el vídeo largo); main.py los cambia en cada Short según la duración elegida
 TARGET_WORDS = (70, 95)
 TARGET_SCENES = (7, 10)
