@@ -1,0 +1,46 @@
+name: Stats para el widget
+
+# Cada 3 horas lee las estadísticas (no publica nada en las redes) y deja un resumen
+# en la rama stats-data, que lee el widget del móvil:
+# https://raw.githubusercontent.com/shulkercito/reels-bot/stats-data/widget.json
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # solo para escribir la rama stats-data
+
+concurrency: widget-stats
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Traer el resumen anterior
+        run: |
+          git fetch --depth 1 origin stats-data && git show origin/stats-data:widget.json > "$RUNNER_TEMP/prev.json" || echo "Primera vez: sin resumen anterior"
+      - name: Leer estadísticas (no publica nada)
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python -m tools.widget_stats "$RUNNER_TEMP/prev.json"
+      - name: Guardar en la rama stats-data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/data" && cd "$RUNNER_TEMP/data"
+          git init -q -b stats-data
+          cp "$GITHUB_WORKSPACE/output/widget.json" .
+          git add widget.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Stats del widget"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" stats-data
