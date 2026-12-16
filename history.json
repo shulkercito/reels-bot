@@ -1203,5 +1203,21 @@
     "title": "El secreto del bigote de Mario",
     "instagram_id": "17922282327495188",
     "youtube_id": "4zTb5qVXoRA"
+  },
+  {
+    "date": "2026-12-16",
+    "category": "¿por qué...? la explicación sorprendente de una costumbre, objeto o norma de todos los días",
+    "style": "animado",
+    "series": "¿Por qué?",
+    "episode": 1,
+    "hook": "El agujero que salva vidas",
+    "first_line": "Ese agujero en tu boli salva vidas.",
+    "duration_mode": "medio",
+    "seconds": 36.8,
+    "voice": "gemini:Puck",
+    "topic": "Por qué la tapa del boli BIC tiene un agujero",
+    "title": "El secreto del boli BIC",
+    "instagram_id": "18667076638058774",
+    "youtube_id": "3PJtMebSJyI"
   }
 ]
