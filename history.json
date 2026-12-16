@@ -1171,5 +1171,21 @@
     "title": "El regalo de 14 millones de George Clooney",
     "instagram_id": "18124979062751194",
     "youtube_id": "lNwIfD84F4k"
+  },
+  {
+    "date": "2026-12-16",
+    "category": "el origen sorprendente de una marca o empresa famosa",
+    "style": "animado",
+    "series": "Así nació",
+    "episode": 3,
+    "hook": "FANTA NACIÓ CON SOBRANTES NAZIS",
+    "first_line": "Fanta nació en la Alemania nazi con sobrantes.",
+    "duration_mode": "medio",
+    "seconds": 41.9,
+    "voice": "gemini:Achird",
+    "topic": "El origen de Fanta en la Alemania nazi",
+    "title": "El insólito origen de Fanta",
+    "instagram_id": "17881987068651300",
+    "youtube_id": "u0ylBrBtoC8"
   }
 ]
