@@ -1267,5 +1267,21 @@
     "title": "El origen secreto de las patatas de bolsa",
     "instagram_id": "18113355701339642",
     "youtube_id": "Xn9SncHcEuc"
+  },
+  {
+    "date": "2026-12-18",
+    "category": "el espacio y el universo",
+    "style": "animado",
+    "series": "Fuera de este mundo",
+    "episode": 2,
+    "hook": "El espacio huele a carne quemada",
+    "first_line": "El espacio huele exactamente a carne quemada.",
+    "duration_mode": "medio",
+    "seconds": 39.6,
+    "voice": "gemini:Puck",
+    "topic": "El curioso olor del espacio exterior",
+    "title": "A qué huele el espacio",
+    "instagram_id": "18659211301032052",
+    "youtube_id": "UuG5Bco21eI"
   }
 ]
