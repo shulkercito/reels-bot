@@ -1251,5 +1251,21 @@
     "title": "El mayor fraude del deporte español",
     "instagram_id": "18197922202405599",
     "youtube_id": "2WAFGN-LqB8"
+  },
+  {
+    "date": "2026-12-18",
+    "category": "inventos y accidentes que cambiaron el mundo",
+    "style": "animado",
+    "series": "Inventado por error",
+    "episode": 6,
+    "hook": "Las patatas nacieron por venganza",
+    "first_line": "La patata frita nació por una venganza.",
+    "duration_mode": "medio",
+    "seconds": 42.8,
+    "voice": "gemini:Puck",
+    "topic": "La invención accidental de las patatas fritas de bolsa (Lays)",
+    "title": "El origen secreto de las patatas de bolsa",
+    "instagram_id": "18113355701339642",
+    "youtube_id": "Xn9SncHcEuc"
   }
 ]
