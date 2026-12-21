@@ -1347,5 +1347,21 @@
     "title": "El insólito origen de Samsung",
     "instagram_id": "17959914660282597",
     "youtube_id": "HWAb-Svh0Ms"
+  },
+  {
+    "date": "2026-12-21",
+    "category": "anécdota increíble de un famoso",
+    "style": "animado",
+    "series": "Famosos al desnudo",
+    "episode": 5,
+    "hook": "Mr. Bean salvó un avión",
+    "first_line": "Mr. Bean salvó un avión en pleno vuelo.",
+    "duration_mode": "medio",
+    "seconds": 36.0,
+    "voice": "gemini:Puck",
+    "topic": "Rowan Atkinson salva un avión en pleno vuelo",
+    "title": "La hazaña aérea de Mr. Bean",
+    "instagram_id": "18117776153269301",
+    "youtube_id": "a11gQ8y3j3o"
   }
 ]
