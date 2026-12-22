@@ -192,6 +192,12 @@ def _draft(history: list, avoid=()) -> dict:
         raise RuntimeError("Falta LLM_API_KEY")
     category = config.FORCE_CATEGORY or pick_category(history)
     style = pick_style(history)
+    angle = ""
+    if config.ONLY_CATEGORIES and not config.FORCE_CATEGORY:
+        opts = next((v for k, v in config.ANGLES.items() if category.lower().startswith(k)), [])
+        if opts:
+            angle = random.choice(opts)
+            print(f"[guion] enfoque: {angle}")
     used = ", ".join(dict.fromkeys([h["topic"] for h in history[-150:] if h.get("topic")] + list(avoid))) or "ninguno"
     if style == "animado":
         from src import anim
@@ -210,6 +216,7 @@ def _draft(history: list, avoid=()) -> dict:
     prompt = PROMPT.format(
         category=category, lang=config.LANGUAGE, history=used,
         extra=(f"\nINDICACIONES ESPECIALES (obligatorias): {config.FORCE_NOTES}\n" if config.FORCE_NOTES else "")
+        + (f"\nENFOQUE OBLIGATORIO de este vídeo: {angle}. Busca ahí una historia real, poco contada y bien documentada.\n" if angle else "")
         + (FAST_RULES if config.FAST else ""),
         scene_rules=rules, scene_schema=schema.replace("{{", "{").replace("}}", "}"),
         wmin=config.TARGET_WORDS[0], wmax=config.TARGET_WORDS[1],
@@ -565,7 +572,8 @@ def shorter_hook(data: dict) -> bool:
 def generate(history: list) -> dict:
     """Escribe el guion, comprueba que no repite tema y lo verifica; si falla, prueba con otro (hasta 4)."""
     avoid = []
-    for _ in range(4):
+    tries = 8 if config.ONLY_CATEGORIES else 4
+    for _ in range(tries):
         data = _draft(history, avoid)
         rep = is_repeat(data, history)
         if rep:
@@ -573,7 +581,7 @@ def generate(history: list) -> dict:
             avoid.append(data.get("topic", ""))
             continue
         weak = hook_problem(data)
-        if weak and _ < 3:
+        if weak and _ < tries - 1:
             print(f"[guion] GANCHO FLOJO ({weak}); pido otro guion")
             avoid.append(data.get("topic", ""))
             continue

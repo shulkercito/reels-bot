@@ -69,7 +69,7 @@ def apply_duration(mode: str):
     d = config.DURATIONS[mode]
     config.TARGET_WORDS, config.TARGET_SCENES = d["words"], d["scenes"]
     config.FAST = mode == "rapido"
-    config.MIN_WORDS_FACTOR = 0.9  # que no salga mucho más corto de lo buscado
+    config.MIN_WORDS_FACTOR = 0.8 if config.FAST else 0.9  # que no salga mucho más corto de lo buscado
     print(f"[duración] versión {mode} ({d['label']}, {d['words'][0]}-{d['words'][1]} palabras)")
 
 
