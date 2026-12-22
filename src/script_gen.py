@@ -519,6 +519,9 @@ def verify(data: dict) -> bool:
             i, t = int(c.get("escena")), _str(c.get("texto"))
             if 0 <= i < len(data["scenes"]) and 2 <= len(t.split()) <= 3 * len(data["scenes"][i]["text"].split()) + 8:
                 data["scenes"][i]["text"] = t
+                kw = _str(data["scenes"][i].get("keyword"))
+                if kw and not (_keys(kw) and _keys(kw) <= _keys(t)):  # el rótulo era de la frase equivocada
+                    data["scenes"][i]["keyword"] = ""
                 fixed += 1
         except Exception:
             pass
