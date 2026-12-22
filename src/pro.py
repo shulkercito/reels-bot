@@ -665,6 +665,8 @@ def draw_shot(c,sc,t,dur,j):
     elif n==1 and not has: slot=[(540,1.22,False)]; ox=ok=0
     elif n==1: slot=[(290 if side>0 else 790,1.10,side<0)]; ox,ok=(770 if side>0 else 310),(1.12 if not big else 1.0)
     else: slot=[(285,1.06,False),(795,1.06,True)]; ox,ok=540,.62
+    if n==1 and has and acts[0]['do'] in('teclear','firmar'):  # la mesa ocupa sitio: el objeto, más apartado y pequeño
+        x0,k0,f0=slot[0]; slot=[(235 if side>0 else 845,1.0,f0)]; ox,ok=(845 if side>0 else 235),ok*.74
     if n==1 and acts[0]['do'] in('chutar','parar'): slot=[(330,1.10,False)]; ox=800
     foc=[]; pop=min(1.0,.55+.45*ease(t/.22)); half=dur*.5
     cut=not solo and bool(sc.get('_closeup')) or not solo and (j>0 and dur>=1.9 and t>=half) ; two=cut and not sc.get('_closeup')
@@ -687,7 +689,7 @@ def draw_shot(c,sc,t,dur,j):
 def prompt_rules():
     return f"""- El vídeo es una ANIMACIÓN con personajes de dibujos detallados. Di qué se ve en cada escena SOLO con estos valores:
   * "place" (dónde pasa): {', '.join(PLACES)}. "foco" = escenario neutro para ideas y datos. El lugar tiene que ser donde ocurre
-    la frase; puede repetirse en escenas seguidas del mismo sitio.
+    la frase. Usa al menos 4 lugares distintos en el vídeo y nunca más de 3 escenas seguidas en el mismo.
   * "actors": 0 a 2 personajes, cada uno {{"who": nombre de "cast", "do": acción}}. Acciones: {', '.join(ACTIONS)}.
     La acción tiene que ser lo que la frase cuenta (marca un gol -> chutar; lo evita -> parar; programa -> teclear; gana -> levantar o
     celebrar; el árbitro expulsa -> tarjeta; negocia -> telefono o firmar). Usa "hablar" lo menos posible.
@@ -698,7 +700,7 @@ def prompt_rules():
     contrato, cartucho, television, caja o autobus; "" si no. Solo datos que diga la frase. Nada de logotipos.
   * "creature": SOLO si se nombra un animal o cosa que no está en "object" (en inglés: horse, penguin, car, shark, robot, dinosaur...); "" si no.
   * "keyword": 1-3 palabras en MAYÚSCULAS con el dato clave, en la mitad de las escenas; "" en las demás.
-- "cast" (nivel superior del JSON): ficha de cada persona que sale, de 1 a 4. SIEMPRE la misma persona = el mismo nombre, para que tenga la misma
+- "cast" (nivel superior del JSON): ficha de cada persona que sale, de 2 a 4 (los protagonistas y quien los rodea: rival, jefe, aficionado, jugador, periodista...), y que se vayan alternando. SIEMPRE la misma persona = el mismo nombre, para que tenga la misma
   cara todo el vídeo: {{"nombre_corto": {{"role": uno de ({', '.join(ROLES)}), "sex": "m" o "f", "skin": {'/'.join(SKIN)}, "hair": {'/'.join(HAIR)},
   "style": {'/'.join(HAIRSTYLES)}, "beard": "barba"/"bigote"/"", "glasses": true/false, "shirt": color ({', '.join(COLORS)}), "shorts": color, "number": "dorsal o vacío"}}}}
   Usa los colores reales de la equipación si los sabes. Los personajes de videojuegos famosos NO se dibujan: enseña a su creador, a un jugador o el objeto.
@@ -718,7 +720,8 @@ def clean(data):
         cast[_s(k).lower()]=outfit({'role':_near(v.get('role'),ROLES),'sex':_s(v.get('sex')).lower()[:1],'skin':_near(v.get('skin'),SKIN),'hair':_near(v.get('hair'),HAIR),'style':_near(v.get('style'),HAIRSTYLES),'beard':_near(v.get('beard'),('barba','bigote')),'glasses':v.get('glasses') is True,'shirt':_near(v.get('shirt'),COLORS),'shorts':_near(v.get('shorts'),COLORS),'number':v.get('number')})
     foot='tbol' in str(data.get('category','')).lower() or any('num' in o for o in cast.values())
     if not cast: cast['protagonista']=outfit({'role':'futbolista' if foot else 'jugador'})
-    prev='estadio_noche' if foot else 'foco'
+    prev='estadio_noche' if foot else 'foco'; run=0; last=None
+    alt=('rueda_prensa','foco','calle') if foot else ('foco','salon_recreativo','tienda')
     for i,s in enumerate(data['scenes']):
         A=[]
         for a in (s.get('actors') if isinstance(s.get('actors'),list) else [])[:2]:
@@ -730,6 +733,9 @@ def clean(data):
         ob=_near(s.get('object'),OBJ); pl=_near(s.get('place'),PLACES) or prev; prev=pl
         if ob: s['creature'],s['icon']='',None
         if not A and not ob and not s.get('creature') and not s.get('icon'): A=[{'o':next(iter(cast.values())),'do':'hablar'}]
+        run=run+1 if pl==last else 1; last=pl
+        if run>3 and not any(a['do'] in('chutar','parar') for a in A):  # demasiadas escenas en el mismo sitio
+            pl=alt[(i//4)%len(alt)]; last=pl; run=1
         lab=_s(s.get('label')).upper()[:16]
         if ob=='camiseta' and not lab.isdigit(): lab=''
         for a in A:
