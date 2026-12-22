@@ -1379,5 +1379,23 @@
     "title": "La ley del salmón sospechoso",
     "instagram_id": "18105015218078772",
     "youtube_id": "wa8a6iN7EGc"
+  },
+  {
+    "date": "2026-12-22",
+    "category": "videojuegos: secretos y curiosidades",
+    "style": "animado",
+    "series": "Secretos gamer",
+    "episode": 7,
+    "hook": "Se coló en Moscú por Tetris",
+    "first_line": "Se coló en Moscú por Tetris.",
+    "duration_mode": "rapido",
+    "seconds": 26.1,
+    "voice": "gemini:Puck",
+    "hook_seconds": 2.0,
+    "look": "pro",
+    "topic": "La infiltración clandestina de Henk Rogers en Moscú para conseguir los derechos de Tetris en 1989",
+    "title": "Entró a Moscú sin permiso para robar Tetris",
+    "instagram_id": "17960213733275270",
+    "youtube_id": "UMRPwv4Dv2U"
   }
 ]
