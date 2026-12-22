@@ -52,6 +52,10 @@ CATEGORIES = [
     "qué pasaría si... (hipotético)",
 ]
 
+# Si no está vacío, el bot solo usa estas temáticas (separadas por "|"; basta el principio del nombre).
+# Lo pone el workflow diario durante la prueba de 14 días: "fútbol|videojuegos".
+ONLY_CATEGORIES = [c.strip().lower() for c in os.getenv("ONLY_CATEGORIES", "").split("|") if c.strip()]
+
 # Peso de cada temática al elegir (por defecto 1). Las historias de personas y engaños son las que más
 # visitas dan; la ciencia pura queda como minoría.
 CATEGORY_WEIGHTS = {
@@ -142,6 +146,8 @@ LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 # La voz (Alvaro al +8%) va a unas 2,6-2,8 palabras por segundo (pruebas del 28/11/2026: 48 palabras = 19 s,
 # 78 = 31 s, 88 = 32 s, 131 = 47 s). Gemini suele quedarse algo corto, por eso el rango va un poco alto.
 DURATIONS = {
+    # Prueba de 14 días (dic 2026): arranque rápido, un plano nuevo cada ~2 s y dato fuerte antes del segundo 8
+    "rapido": {"words": (68, 80), "scenes": (11, 14), "label": "~27 s"},
     "corto": {"words": (62, 72), "scenes": (5, 7), "label": "~25 s"},
     "medio": {"words": (102, 116), "scenes": (8, 11), "label": "~40 s"},
 }
@@ -149,6 +155,9 @@ DURATION_MODE = (os.getenv("DURATION_MODE", "") or "medio").strip().lower()
 # valores por defecto (los usa el vídeo largo); main.py los cambia en cada Short según la duración elegida
 TARGET_WORDS = (70, 95)
 TARGET_SCENES = (7, 10)
+FAST = False             # lo activa main.py con la duración "rapido"
+HOOK_MAX_SECONDS = float(os.getenv("HOOK_MAX_SECONDS", "2.0"))  # la primera frase tiene que caber aquí (modo rápido)
+SCENE_MAX_WORDS = 7      # modo rápido: una escena más larga se parte en dos planos
 MIN_WORDS_FACTOR = 0.6   # un guion con menos palabras que mínimo*factor se rechaza (los Shorts usan 0.85)
 
 # --- Imágenes (Pollinations, gratis) -----------------------------------------

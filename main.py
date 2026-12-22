@@ -68,6 +68,7 @@ def pick_voice(history: list) -> str:
 def apply_duration(mode: str):
     d = config.DURATIONS[mode]
     config.TARGET_WORDS, config.TARGET_SCENES = d["words"], d["scenes"]
+    config.FAST = mode == "rapido"
     config.MIN_WORDS_FACTOR = 0.9  # que no salga mucho más corto de lo buscado
     print(f"[duración] versión {mode} ({d['label']}, {d['words'][0]}-{d['words'][1]} palabras)")
 
@@ -87,6 +88,8 @@ def make_video(script: dict, work: str, demo=False) -> str:
         from src import tts
         print("[voz] sintetizando…")
         words = tts.synthesize(narration, voice)
+        if config.FAST:
+            words = quick_hook(script, words, voice)
         images = None
         if not animated:
             from src import images as img_mod
@@ -111,6 +114,22 @@ def make_video(script: dict, work: str, demo=False) -> str:
     if not demo:
         script["voice"] = tts.LAST_VOICE
     return out
+
+
+def quick_hook(script: dict, words: list, voice: str) -> list:
+    """El gancho hablado tiene que acabar antes de HOOK_MAX_SECONDS: se acelera un pelín y, si no basta, se acorta."""
+    from src import script_gen, tts
+    lim = config.HOOK_MAX_SECONDS
+    for n in range(3):
+        k = min(len(script["scenes"][0]["text"].split()), len(words) - 1)
+        if words[k - 1]["end"] <= lim * 1.18 or n == 2 or not script_gen.shorter_hook(script):
+            break
+        words = tts.synthesize(" ".join(s["text"].strip() for s in script["scenes"]), voice)
+    before = words[k - 1]["end"]
+    end = tts.speed_head(voice, words, k, lim)
+    script["hook_seconds"] = round(end, 2)
+    print(f"[gancho] '{script['scenes'][0]['text']}' acaba en {end:.2f} s (sin ajustar: {before:.2f} s, límite {lim} s)")
+    return words
 
 
 def main():
@@ -148,7 +167,7 @@ def main():
              "style": script.get("style"), "series": script.get("series"), "episode": script.get("episode"),
              "hook": script.get("hook_title"), "first_line": script["scenes"][0]["text"] if script.get("scenes") else "",
              "duration_mode": script.get("duration_mode"), "seconds": script.get("seconds"),
-             "voice": script.get("voice", ""),
+             "voice": script.get("voice", ""), "hook_seconds": script.get("hook_seconds"),
              "topic": script["topic"], "title": script["title"]}
 
     publish = not args.no_publish and not args.demo and os.getenv("PUBLISH", "false").lower() == "true"

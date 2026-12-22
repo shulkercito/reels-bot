@@ -269,6 +269,29 @@ def _limit_silences(pcm: np.ndarray, max_s: float) -> np.ndarray:
     return np.concatenate([out, pcm[n * frame:]])
 
 
+def speed_head(mp3: str, words: list, n: int, limit: float, max_factor=1.18) -> float:
+    """Acelera un poco solo las n primeras palabras (el gancho) para que acaben antes de `limit` segundos.
+    Cambia el mp3 y los tiempos de `words`. Devuelve el segundo en que acaba el gancho."""
+    end = words[n - 1]["end"]
+    if end <= limit or n >= len(words):
+        return end
+    f = min(end / limit, max_factor)
+    cut = min((end + words[n]["start"]) / 2, end + 0.15)
+    tmp = mp3[:-4] + ".head.mp3"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mp3, "-filter_complex",
+                    f"[0:a]asplit[x][y];[x]atrim=0:{cut:.3f},asetpts=PTS-STARTPTS,atempo={f:.4f}[a];"
+                    f"[y]atrim={cut:.3f},asetpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=0:a=1[o]",
+                    "-map", "[o]", "-c:a", "libmp3lame", "-b:a", "128k", tmp], check=True)
+    os.replace(tmp, mp3)
+    gain = cut - cut / f
+    for k, w in enumerate(words):
+        if k < n:
+            w["start"], w["end"] = w["start"] / f, w["end"] / f
+        else:
+            w["start"], w["end"] = w["start"] - gain, w["end"] - gain
+    return words[n - 1]["end"]
+
+
 def synthesize(text: str, out_mp3: str, engine=None) -> list:
     """Devuelve [{word, start, end}] en segundos. Primero Gemini TTS (si está activado); si falla, edge-tts."""
     engine = engine or config.TTS_ENGINE

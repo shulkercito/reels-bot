@@ -2,8 +2,8 @@ name: Reel diario
 
 on:
   schedule:
-    - cron: "23 12 * * *"   # 13:23 en España en invierno (14:23 en verano)
-    - cron: "47 19 * * *"   # 20:47 en España en invierno (21:47 en verano)
+    # Prueba de 14 días: 1 vídeo al día. GitHub suele arrancar con varias horas de retraso, por eso se pide pronto.
+    - cron: "7 14 * * *"    # 15:07 en España en invierno (16:07 en verano)
   workflow_dispatch:
     inputs:
       publish:
@@ -11,9 +11,9 @@ on:
         type: boolean
         default: false
       duracion:
-        description: "Duración (auto = alterna ~25 s y ~40 s para compararlas)"
+        description: "Duración (auto = rapido: arranque rápido, ~27 s)"
         type: choice
-        options: [auto, corto, medio]
+        options: [auto, rapido, corto, medio]
         default: auto
 
 permissions:
@@ -50,7 +50,8 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
           LANGUAGE: ${{ vars.LANGUAGE || 'es' }}
-          DURATION_MODE: ${{ (inputs.duracion && inputs.duracion != 'auto') && inputs.duracion || vars.DURATION_MODE || 'medio' }}
+          DURATION_MODE: ${{ (inputs.duracion && inputs.duracion != 'auto') && inputs.duracion || 'rapido' }}
+          ONLY_CATEGORIES: "fútbol|videojuegos"   # prueba de 14 días; déjalo vacío para volver a todas las temáticas
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           VIDEO_HOST: ${{ vars.VIDEO_HOST || 'github' }}

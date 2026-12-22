@@ -102,7 +102,7 @@ def main():
                      "duration_mode": h.get("duration_mode"), "seconds": h.get("seconds"),
                      "voice": h.get("voice"), "yt": y, "ig": i})
     # comparación de las dos duraciones (prueba A/B)
-    for mode in ("corto", "medio"):
+    for mode in ("rapido", "corto", "medio"):
         vs = [r for r in rows if r.get("duration_mode") == mode]
         if vs:
             yv = [r["yt"]["views"] for r in vs if r["yt"].get("views") is not None]
