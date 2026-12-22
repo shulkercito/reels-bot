@@ -1395,5 +1395,21 @@
     "look": "pro",
     "topic": "Las espinilleras infantiles de Francesco Totti con Piolín",
     "title": "Las diminutas espinilleras infantiles de Francesco Totti"
+  },
+  {
+    "date": "2026-12-22",
+    "category": "videojuegos: secretos y curiosidades",
+    "style": "animado",
+    "series": "Secretos gamer",
+    "episode": 7,
+    "hook": "El código secreto de Sonic 3",
+    "first_line": "El código secreto de Sonic 3...",
+    "duration_mode": "rapido",
+    "seconds": 24.1,
+    "voice": "gemini:Puck",
+    "hook_seconds": 1.76,
+    "look": "pro",
+    "topic": "La prueba de sonido secreta de Michael Jackson en Sonic 3",
+    "title": "La música oculta de Michael Jackson en Sonic 3"
   }
 ]
