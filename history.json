@@ -1394,5 +1394,20 @@
     "hook_seconds": 2.0,
     "topic": "Stardew Valley creado por Eric Barone",
     "title": "Stardew Valley: Un juego, una persona"
+  },
+  {
+    "date": "2026-12-22",
+    "category": "fútbol: anécdotas, récords y momentos legendarios",
+    "style": "animado",
+    "series": "Fútbol de leyenda",
+    "episode": 5,
+    "hook": "El Madrid ganó el primer trofeo",
+    "first_line": "El Real Madrid ganó el primer trofeo.",
+    "duration_mode": "rapido",
+    "seconds": 28.1,
+    "voice": "gemini:Puck",
+    "hook_seconds": 2.0,
+    "topic": "El Real Madrid ganó la Copa de Europa con un trofeo prestado",
+    "title": "Real Madrid ganó su primera copa prestada"
   }
 ]
