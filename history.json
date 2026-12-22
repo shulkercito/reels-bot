@@ -1363,5 +1363,21 @@
     "title": "La hazaña aérea de Mr. Bean",
     "instagram_id": "18117776153269301",
     "youtube_id": "a11gQ8y3j3o"
+  },
+  {
+    "date": "2026-12-22",
+    "category": "costumbres y leyes rarísimas de otros países",
+    "style": "animado",
+    "series": "Solo pasa allí",
+    "episode": 6,
+    "hook": "Ilegal sostener un salmón sospechoso",
+    "first_line": "Es ilegal sostener un salmón de forma sospechosa.",
+    "duration_mode": "medio",
+    "seconds": 35.5,
+    "voice": "gemini:Puck",
+    "topic": "La ley británica de sostener un salmón en circunstancias sospechosas",
+    "title": "La ley del salmón sospechoso",
+    "instagram_id": "18105015218078772",
+    "youtube_id": "wa8a6iN7EGc"
   }
 ]
