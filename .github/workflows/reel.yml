@@ -76,6 +76,12 @@ jobs:
             output/caption.txt
           retention-days: 7
 
+      - name: Borrador privado con el vídeo de prueba
+        if: success() && github.event_name == 'workflow_dispatch' && !inputs.publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "prueba-${GITHUB_RUN_ID}" output/*.mp4 output/caption.txt --draft --title "Prueba ${GITHUB_RUN_ID}" --notes "Vídeo de prueba sin publicar"
+
       - name: Guardar historial (evita repetir temas)
         if: always()
         run: |

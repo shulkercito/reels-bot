@@ -545,8 +545,8 @@ SHORT_HOOK_PROMPT = """Esta es la primera frase de un vídeo corto y al decirla 
 "{first}"
 Tema: {topic}
 Lo que sigue: "{rest}"
-Reescríbela con MÁXIMO {n} palabras y palabras cortas. Mismo dato, sin inventar ni exagerar nada, igual de chocante y que
-enlace con lo que sigue. Devuelve SOLO JSON: {{"text": "..."}}"""
+Reescríbela con MÁXIMO {n} palabras y palabras cortas. Mismo dato, sin inventar ni exagerar nada, igual de chocante
+(conserva la contradicción o lo imposible, que es lo que engancha) y que enlace con lo que sigue. Devuelve SOLO JSON: {{"text": "..."}}"""
 
 
 def shorter_hook(data: dict) -> bool:
@@ -562,7 +562,8 @@ def shorter_hook(data: dict) -> bool:
     if not 2 <= len(new.split()) < len(s[0]["text"].split()):
         return False
     old, s[0]["text"] = s[0]["text"], new
-    if hook_problem(data) or not verify(data):
+    trial = {**data, "scenes": [dict(x) for x in s]}  # se verifica una copia: aquí no se tocan las demás frases
+    if hook_problem(data) or not verify(trial) or trial["scenes"][0]["text"] != new:
         s[0]["text"] = old
         return False
     print(f"[gancho] acortado: '{old}' -> '{s[0]['text']}'")
@@ -589,6 +590,8 @@ def generate(history: list) -> dict:
             if config.FAST:
                 split_long(data["scenes"])
                 fix_title(data)
+                print(f"[guion] título: {data['title']} | pantalla: {data.get('hook_title')}")
+                print("[guion] " + " / ".join(s["text"] for s in data["scenes"]))
             return data
         avoid.append(data.get("topic", ""))
     raise RuntimeError("Ningún guion pasó la verificación de datos (no se publica nada dudoso)")
