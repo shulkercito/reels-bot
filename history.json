@@ -1379,5 +1379,20 @@
     "title": "La ley del salmón sospechoso",
     "instagram_id": "18105015218078772",
     "youtube_id": "wa8a6iN7EGc"
+  },
+  {
+    "date": "2026-12-22",
+    "category": "videojuegos: secretos y curiosidades",
+    "style": "animado",
+    "series": "Secretos gamer",
+    "episode": 7,
+    "hook": "Más de treinta millones vendidos",
+    "first_line": "Vendió más de treinta millones de copias",
+    "duration_mode": "rapido",
+    "seconds": 25.9,
+    "voice": "gemini:Puck",
+    "hook_seconds": 2.0,
+    "topic": "Stardew Valley creado por Eric Barone",
+    "title": "Stardew Valley: Un juego, una persona"
   }
 ]
