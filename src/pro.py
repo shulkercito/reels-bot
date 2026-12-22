@@ -215,11 +215,14 @@ def outfit(p):
 MOUTH={'joy','laugh'}
 def head(c,p,a,t,O,mood='neutral',look=(0,0),talk=True):
     sk,hr=O['skin'],O['hair']; st=O['style']; c.save(); c.translate(*p); c.rotate(a); w=6*S(t*7)
-    if st=='largo': vol(c,lambda:smooth(c,[(-70,-60),(0,-112),(74,-60),(86,40),(70+w*.4,128),(30,110),(-30,116),(-84-w*.4,132),(-92,30)]),dk(hr,.15),9,12)
+    if st=='largo':
+        e=128 if O['fem'] else 74
+        for x0,x1 in((-52,-96),(-34,-66),(46,58),(58,88)): limb(c,[(x0,-60),(x0*1.35,10),(x1+w*.5,e+10*S(x0))],[26,25,8],dk(hr,.2),8)
     if st=='mono': vol(c,lambda:ell(c,-30,-118,36,32),hr,8,9)
     if not O.get('armor'): vol(c,lambda:ell(c,-70,8,17,24),sk,7,7)
     vol(c,lambda:smooth(c,[(-66,-52),(0,-88),(66,-52),(72,10),(46,66),(4,86),(-42,66),(-70,12)]),sk,9,15)
     glow(c,46,30,26,(.95,.35,.30),.26); glow(c,-28,32,26,(.95,.35,.30),.26)
+    if not O['fem'] and not O['beard'] and not O.get('small') and st in('largo','mono','calvo'): glow(c,6,70,46,dk(hr,.4),.38)
     if O['beard']=='barba': vol(c,lambda:smooth(c,[(-70,2),(-52,22),(-14,34),(16,28),(48,34),(70,6),(62,66),(8,104),(-48,74)]),hr,8,9)
     big=1.28 if mood=='shock' else 1; bl=.1 if (t*0.37)%1<.04 and mood!='shock' else 1
     if mood in('laugh',): bl=.12
@@ -246,7 +249,11 @@ def head(c,p,a,t,O,mood='neutral',look=(0,0),talk=True):
         vol(c,lambda:smooth(c,[(-82,40),(-90,-50),(-40,-118),(30,-118),(86,-60),(84,-30),(-20,-34),(-40,-20),(-46,60)]),(.66,.70,.80),9,14); limb(c,[(0,-112),(-40,-160),(-110,-150+w)],[12,18,8],(.86,.16,.20),7)
     elif st=='rizado':
         for x,y,r in((-70,-20,26),(-72,-58,30),(-44,-92,32),(-6,-106,34),(34,-100,32),(66,-72,28),(76,-40,20)): vol(c,lambda:ell(c,x+w*.3,y,r,r),hr,8,8)
-    elif st in('corto','largo','mono'):
+    elif st=='largo':
+        vol(c,lambda:smooth(c,[(6,-84),(-20,-62),(-52,-40),(-66,14),(-78,52),(-98,30),(-92,-50),(-62,-104),(-6,-122)]),hr,9,11)
+        vol(c,lambda:smooth(c,[(2,-90),(34,-66),(62,-40),(70,8),(80,34),(94,10),(88,-52),(58,-102),(0,-122)]),hr,9,11)
+        for s_ in(-1,1): c.move_to(s_*14,-104); c.curve_to(s_*50,-92,s_*74,-60,s_*80,-14); c.set_source_rgba(*li(hr,.45),.7); c.set_line_width(5); c.stroke()
+    elif st in('corto','mono'):
         q=[(-76,14),(-86,-44),(-60,-98),(-6,-122),(48,-112),(84+w,-78),(70,-46),(36,-62),(4,-46),(-26,-60),(-48,-34),(-56,4)] if st=='corto' else [(-78,30),(-88,-44),(-58,-100),(0,-116),(56,-100),(82,-50),(76,-6),(56,-44),(16,-66),(-30,-52),(-54,-20)]
         vol(c,lambda:smooth(c,q),hr,9,12)
         for k in range(4): c.move_to(-56+k*30,-78-k*6); c.curve_to(-44+k*30,-100,-24+k*30,-104,-10+k*30,-92+k*4); c.set_source_rgba(*li(hr,.45),.7); c.set_line_width(5); c.stroke()
@@ -519,6 +526,29 @@ OBJ={'balon':o_ball,'trofeo':o_trofeo,'bota':o_bota,'camiseta':o_camiseta,'tarje
  'dinero':o_dinero,'monedas':o_monedas,'contrato':o_contrato,'periodico':o_periodico,'calendario':o_calendario,'reloj':o_reloj,'caja':o_caja,'mundo':o_mundo,'lupa':o_lupa,'candado':o_candado,'avion':o_avion,'perro':o_perro,'pregunta':o_pregunta,'bombilla':o_bombilla,
  'television':o_tele,'ordenador':o_ordenador,'consola':o_consola,'cartucho':o_cartucho,'consola_portatil':o_portatil,'mando':lambda c,t,l='':(c.save(),c.translate(0,-120+10*S(t*3)),c.rotate(.06*S(t*4)),o_pad(c,t,k=1.55),c.restore()),'recreativa':o_arcade,'disco':o_disco,'codigo_error':o_codigo,
  'monstruo':o_monster,'marciano':o_marciano,'nave':o_nave,'bomba':o_bomba,'calavera':o_calavera,'cofre':o_cofre,'espada':o_espada,'corazon_pixel':o_corazon,'estrella':o_estrella,'corona':o_corona,'huevo':o_huevo}
+def o_espinilleras(c,t,l=''):
+    for s in(-1,1): c.save(); c.translate(s*100,-215+8*S(t*3+s)); c.rotate(s*.08); vol(c,lambda:smooth(c,[(-66,-170),(0,-192),(66,-170),(72,-20),(50,150),(0,180),(-50,150),(-72,-20)]),(.93,.94,.98),11,20); vol(c,lambda:smooth(c,[(-34,-126),(0,-138),(34,-126),(36,-10),(24,96),(0,110),(-24,96),(-36,-10)]),(.20,.50,.95),7,10); [box(c,-78,y,156,26,(.16,.16,.24),6,7,6) for y in(-86,70)]; c.restore()
+def o_guantes(c,t,l=''):
+    for s in(-1,1): c.save(); c.translate(s*105,-90+8*S(t*4+s)); c.scale(s,1); G=(.55,.90,.22); [limb(c,[(x,-90),(x*1.35,-235+abs(x)*.5)],[25,22],G) for x in(-48,-16,16,48)]; limb(c,[(-50,-50),(-104,-130)],[25,21],G); vol(c,lambda:smooth(c,[(-70,-120),(70,-120),(72,-10),(-72,-10)]),G,10,16); box(c,-66,-20,132,54,(.96,.96,.98),10,9,8); c.restore()
+def o_libro(c,t,l=''): c.save(); c.translate(0,-200); c.rotate(-.08+.02*S(t*2)); box(c,-138,-178,300,380,(.95,.93,.86),8,9,8); box(c,-160,-195,300,380,(.62,.16,.22),10,11,18); c.rectangle(-132,-195,12,380); c.set_source_rgba(1,.85,.4,.7); c.fill(); text(c,(l or '★')[:12],0,-60,76,(1,.85,.4),maxw=220); c.restore()
+def o_carta(c,t,l=''): c.save(); c.translate(0,-200+10*S(t*3)); c.rotate(.04*S(t*2)); box(c,-200,-130,400,260,(.98,.95,.86),10,11,14); poly(c,[(-196,-124),(0,30),(196,-124)]); c.set_source_rgb(.93,.88,.76); c.fill_preserve(); c.set_source_rgb(*INK); c.set_line_width(9); c.stroke(); vol(c,lambda:ell(c,0,26,38,38),(.85,.15,.2),8,8); c.restore()
+def o_telefono(c,t,l=''): c.save(); c.translate(0,-215); c.rotate(.06*S(t*26)*(1 if int(t*1.4)%2 else .1)); box(c,-108,-205,216,410,(.14,.14,.20),32,11,14); c.rectangle(-88,-170,176,330); lin(c,0,-170,0,160,(.30,.50,1),(.65,.30,.85)); c.fill(); [box(c,-70+i%3*50,-60+i//3*52,38,38,q,9,4,4) for i,q in enumerate([(1,.4,.4),(1,.8,.3),(.4,.85,.5),(.95,.95,1),(.3,.7,1),(1,.5,.8)])]; text(c,'12:00',0,-115,46); c.restore()
+def o_camara(c,t,l=''): k=max(0,1-((t*.9)%1)*6); box(c,-190,-290,380,250,(.20,.20,.27),24,11,18); box(c,-70,-340,140,60,(.20,.20,.27),10,10,8); c.rectangle(-185,-190,370,60); c.set_source_rgb(.45,.45,.52); c.fill(); vol(c,lambda:ell(c,0,-160,98,98),(.70,.72,.80),10,12); vol(c,lambda:ell(c,0,-160,66,66),(.15,.25,.50),8,14); ell(c,-22,-184,18,12,-.7); c.set_source_rgba(1,1,1,.8); c.fill(); box(c,110,-270,56,40,(1,.95,.7),6,6,5); glow(c,138,-250,420*k+1,(1,1,1),.9*k)
+def o_microfono(c,t,l=''): c.save(); c.translate(0,-30); c.rotate(.16+.04*S(t*3)); limb(c,[(0,-230),(0,0)],[36,24],(.20,.20,.28),10); vol(c,lambda:ell(c,0,-310,92,100),(.72,.75,.83),11,20); ell(c,0,-310,84,92); c.save(); c.clip(); c.set_source_rgba(*INK,.35); c.set_line_width(5); [(c.move_to(x,-420),c.line_to(x,-200),c.stroke(),c.move_to(-100,-310+x),c.line_to(100,-310+x),c.stroke()) for x in range(-80,90,26)]; c.restore(); box(c,-62,-236,124,34,GOLD,8,8,7); c.restore()
+def o_musica(c,t,l=''):
+    for x,y,k,q in((-90,-120,1,(.60,.30,.95)),(120,-200,.7,(1,.45,.6))): c.save(); c.translate(x,y+22*S(t*5+x)); c.scale(k,k); [vol(c,lambda:ell(c,d,0,54,42),q,10,12) for d in(-60,90)]; vol(c,lambda:poly(c,[(-24,-10),(-24,-230),(144,-270),(144,-10),(118,-10),(118,-190),(2,-162),(2,-10)]),q,10,12); c.restore()
+def o_disquete(c,t,l=''): c.save(); c.translate(0,-200); c.rotate(.05*S(t*2)); vol(c,lambda:poly(c,[(-180,-180),(140,-180),(180,-140),(180,180),(-180,180)]),(.20,.35,.80),11,18); box(c,-90,-176,180,120,STEEL,6,8,8); box(c,30,-160,38,86,(.2,.25,.4),4,5,4); box(c,-130,-10,260,184,(.97,.96,.92),6,8,8); text(c,(l or 'v1.0')[:10],0,70,60,(.2,.2,.35),maxw=220); c.restore()
+def o_comida(c,t,l=''): Q=(.93,.66,.30); vol(c,lambda:smooth(c,[(-180,-90),(180,-90),(170,-10),(-170,-10)]),Q,11,12); box(c,-186,-140,372,52,(.48,.25,.15),24,9,9); vol(c,lambda:poly(c,[(-196,-150),(196,-150),(140,-112),(90,-146),(20,-104),(-50,-146),(-120,-110)]),(1,.80,.20),8,6); limb(c,[(-190,-164),(-90,-150),(0,-166),(90,-150),(190,-164)],[17]*5,(.35,.75,.30),8); vol(c,lambda:smooth(c,[(-190,-180),(-150,-300),(0,-345),(150,-300),(190,-180)]),Q,11,20); [(ell(c,x,y,13,8,.4),c.set_source_rgb(1,.95,.8),c.fill()) for x,y in((-90,-270),(-20,-300),(60,-285),(110,-240),(10,-245))]; [(c.move_to(x,-380),c.curve_to(x+24,-410,x-24,-440,x+12*S(t*3+x),-470),c.set_source_rgba(1,1,1,.55),c.set_line_width(12),c.stroke()) for x in(-60,0,60)]
+def o_botella(c,t,l=''): vol(c,lambda:smooth(c,[(-80,0),(-86,-220),(-34,-320),(-34,-400),(34,-400),(34,-320),(86,-220),(80,0)]),(.45,.78,.98),11,22); box(c,-40,-436,80,50,(.86,.2,.26),8,9,8); box(c,-84,-200,168,110,(.96,.96,.99),4,7,6); text(c,(l or 'AGUA')[:8],0,-145,50,(.15,.35,.75),maxw=140)
+def o_casa(c,t,l=''): box(c,-160,-230,320,230,(.96,.86,.68),4,11,16); vol(c,lambda:poly(c,[(-205,-215),(0,-410),(205,-215)]),(.80,.25,.22),11,16); box(c,-38,-130,76,130,(.48,.28,.17),4,8,8); [box(c,x-34,-180,68,64,(.60,.85,1),4,8,6) for x in(-100,100)]
+def o_coche(c,t,l=''): j=3*S(t*22); Q=(.90,.20,.26); c.save(); c.translate(0,j); vol(c,lambda:smooth(c,[(-150,-140),(-90,-250),(70,-255),(150,-140)]),Q,11,12); vol(c,lambda:smooth(c,[(-122,-150),(-78,-226),(-8,-230),(-8,-150)]),(.65,.88,1),8,7); vol(c,lambda:smooth(c,[(12,-150),(12,-230),(62,-228),(116,-150)]),(.65,.88,1),8,7); vol(c,lambda:smooth(c,[(-245,-60),(-235,-140),(-120,-160),(150,-160),(235,-125),(248,-60),(200,-44),(-210,-44)]),Q,11,18); vol(c,lambda:ell(c,226,-108,14,18),(1,.95,.6),6,4); c.restore(); [(vol(c,lambda:ell(c,x,-46,50,50),(.15,.15,.2),9,10),vol(c,lambda:ell(c,x,-46,24,24),STEEL,6,5)) for x in(-140,140)]
+def o_foto(c,t,l=''): c.save(); c.translate(0,-210); c.rotate(-.07+.03*S(t*2)); box(c,-165,-200,330,400,(.98,.98,.99),8,11,14); c.rectangle(-138,-172,276,260); lin(c,0,-172,0,88,(.45,.75,1),(.90,.95,1)); c.fill(); c.save(); c.rectangle(-138,-172,276,260); c.clip(); c.rectangle(-138,30,276,60); c.set_source_rgb(.3,.7,.35); c.fill(); [(limb(c,[(x,90),(x,10)],[34,30],q,7),vol(c,lambda:ell(c,x,-36,30,34),(.93,.74,.58),7,8)) for x,q in((-80,(.86,.2,.26)),(0,(.2,.4,.9)),(80,(.95,.8,.25)))]; c.restore(); text(c,l[:12],0,142,44,(.2,.2,.35),maxw=270); c.restore()
+def o_mapa(c,t,l=''): c.save(); c.translate(0,-210); [vol(c,lambda:poly(c,[(-210+i*105,-150+(i%2)*26),(-105+i*105,-150+((i+1)%2)*26),(-105+i*105,130+((i+1)%2)*26),(-210+i*105,130+(i%2)*26)]),li((.90,.84,.66),.12*(i%2)),9,8) for i in range(4)]; c.set_source_rgb(.85,.2,.2); c.set_line_width(12); c.set_dash([26,20],-t*60); c.move_to(-160,90); c.curve_to(-60,-120,20,130,120,-50); c.stroke(); c.set_dash([]); y=-60-14*abs(S(t*4)); vol(c,lambda:smooth(c,[(120,y),(76,y-90),(120,y-140),(164,y-90)]),(.90,.18,.24),9,10); vol(c,lambda:ell(c,120,y-90,16,16),(1,1,1),5,3); c.restore()
+def o_llave(c,t,l=''): c.save(); c.translate(0,-210); c.rotate(-.6+.12*S(t*3)); box(c,-20,-40,40,250,GOLD,8,10,10); [box(c,14,y,60,34,GOLD,5,9,7) for y in(110,166)]; vol(c,lambda:ell(c,0,-110,92,92),GOLD,11,16); vol(c,lambda:ell(c,0,-110,40,40),dk(GOLD,.6),8,5); c.restore()
+def o_martillo(c,t,l=''): c.save(); c.translate(0,-30); c.rotate(-.35+.5*abs(S(t*4))); limb(c,[(0,0),(0,-330)],[20,18],(.62,.40,.22),10); box(c,-120,-420,240,110,(.55,.58,.68),14,11,16); c.restore()
+def o_medicina(c,t,l=''): box(c,-100,-270,200,270,(.96,.56,.18),20,11,18); box(c,-112,-330,224,74,(.97,.97,.99),12,10,10); box(c,-94,-200,188,130,(.98,.98,1),4,7,7); c.rectangle(-16,-184,32,98); c.rectangle(-49,-151,98,32); c.set_source_rgb(.88,.16,.22); c.fill()
+def o_escudo(c,t,l=''): c.save(); c.translate(0,-215+8*S(t*3)); vol(c,lambda:smooth(c,[(-165,-170),(0,-200),(165,-170),(160,20),(0,205),(-160,20)]),(.86,.88,.95),11,18); poly(c,[(0,-170),(132,-146),(130,10),(0,168)]); c.set_source_rgb(.18,.40,.90); c.fill(); poly(c,[(0,-170),(-132,-146),(-130,10),(0,168)]); c.set_source_rgb(.90,.22,.28); c.fill(); text(c,l[:3] or '★',0,-10,150,(1,.88,.4),INK,12,230); c.restore()
+OBJ.update(espinilleras=o_espinilleras,guantes=o_guantes,libro=o_libro,carta=o_carta,telefono=o_telefono,camara=o_camara,microfono=o_microfono,nota_musical=o_musica,disquete=o_disquete,hamburguesa=o_comida,botella=o_botella,casa=o_casa,coche=o_coche,foto=o_foto,mapa=o_mapa,llave=o_llave,martillo=o_martillo,medicina=o_medicina,escudo=o_escudo)
 BIG={'recreativa','monstruo','autobus','marcador','television'}
 
 # ------------------------------------------------------------------ escenarios
@@ -624,6 +654,12 @@ def draw_shot(c,sc,t,dur,j):
     if any(a['do'] in('chutar','parar') for a in acts) and ob=='balon': has=False
     if any(a['do']=='tarjeta' for a in acts) and ob.startswith('tarjeta'): has=False
     if any(a['do']=='jugar' for a in acts) and ob=='mando': has=False
+    act2=any(a['do'] in('chutar','parar') for a in acts)
+    if act2 and has:  # primero la jugada, luego el objeto solo y en grande
+        if dur>=1.7 and t>=dur*.55: acts=[]; t-=dur*.55
+        else: has=False
+    elif has and len(acts)==1 and (sc.get('_closeup') or (j>0 and dur>=1.9 and t>=dur*.5)) and j%2: acts=[]; t-=0 if sc.get('_closeup') else dur*.5
+    solo=not acts and bool(P['actors'])
     n=len(acts); big=ob in BIG; side=1 if (j%2==0 or P.get('_hold')) else -1
     if n==0: slot=[]; ox,ok=540,1.55 if not big else 1.35
     elif n==1 and not has: slot=[(540,1.22,False)]; ox=ok=0
@@ -631,13 +667,13 @@ def draw_shot(c,sc,t,dur,j):
     else: slot=[(285,1.06,False),(795,1.06,True)]; ox,ok=540,.62
     if n==1 and acts[0]['do'] in('chutar','parar'): slot=[(330,1.10,False)]; ox=800
     foc=[]; pop=min(1.0,.55+.45*ease(t/.22)); half=dur*.5
-    cut=bool(sc.get('_closeup')) or (j>0 and dur>=1.9 and t>=half) ; two=cut and not sc.get('_closeup')
+    cut=not solo and bool(sc.get('_closeup')) or not solo and (j>0 and dur>=1.9 and t>=half) ; two=cut and not sc.get('_closeup')
     moving=any(a['do'] in('correr','caminar','chutar','parar') for a in acts)
     # posiciones de interés calculadas antes de mover la cámara
     heads=[(x,FEET-650*k*a['o'].get('small',1)) for (x,k,f),a in zip(slot,acts)]; objp=(ox,FEET-(230*ok if n<2 else 700))
     z=1.0+.05*t/max(dur,.1); fx,fy=540,960
     if cut and not moving:
-        tgt=objp if (has and (j%2 or not heads)) else (heads[0] if heads else objp); z=1.42+.05*t/max(dur,.1); fx,fy=tgt[0],tgt[1]+60
+        tgt=heads[0] if heads else objp; z=1.42+.05*t/max(dur,.1); fx,fy=tgt[0],tgt[1]+60
         fx=min(max(fx,540/z),W-540/z); fy=min(max(fy,960/z),H-960/z-120)
     c.save(); c.rectangle(0,0,W,H); c.clip(); c.translate(540,880 if cut and not moving else 960); c.scale(z,z); c.translate(-fx,-fy)
     c.save(); c.translate(-10*(t/max(dur,.1)-.5)*side*2,0); PLACES[P['place']](c,t); c.restore()
@@ -655,9 +691,10 @@ def prompt_rules():
   * "actors": 0 a 2 personajes, cada uno {{"who": nombre de "cast", "do": acción}}. Acciones: {', '.join(ACTIONS)}.
     La acción tiene que ser lo que la frase cuenta (marca un gol -> chutar; lo evita -> parar; programa -> teclear; gana -> levantar o
     celebrar; el árbitro expulsa -> tarjeta; negocia -> telefono o firmar). Usa "hablar" lo menos posible.
-  * "object": el objeto del que habla la frase, o "": {', '.join(OBJ)}.
+  * "object": el objeto del que habla la frase, SOLO si está en esta lista: {', '.join(OBJ)}. Si no está, deja "" (nunca pongas otro
+    parecido ni uno al azar: se vería algo que no se dice).
     "monstruo" sirve para jefes finales y demonios; "consola_portatil" para portátiles antiguas; "codigo_error" para fallos de programación.
-  * "label": texto MUY corto que se escribe en el objeto si es camiseta (dorsal), marcador ("3 - 1"), periodico (titular), calendario (año),
+  * "label": texto MUY corto que se escribe en el objeto si es camiseta (solo el dorsal), marcador ("3 - 1"), periodico (titular), calendario (año),
     contrato, cartucho, television, caja o autobus; "" si no. Solo datos que diga la frase. Nada de logotipos.
   * "creature": SOLO si se nombra un animal o cosa que no está en "object" (en inglés: horse, penguin, car, shark, robot, dinosaur...); "" si no.
   * "keyword": 1-3 palabras en MAYÚSCULAS con el dato clave, en la mitad de las escenas; "" en las demás.
@@ -693,7 +730,8 @@ def clean(data):
         ob=_near(s.get('object'),OBJ); pl=_near(s.get('place'),PLACES) or prev; prev=pl
         if ob: s['creature'],s['icon']='',None
         if not A and not ob and not s.get('creature') and not s.get('icon'): A=[{'o':next(iter(cast.values())),'do':'hablar'}]
+        lab=_s(s.get('label')).upper()[:16]
+        if ob=='camiseta' and not lab.isdigit(): lab=''
         for a in A:
             if a['do'] in('chutar','parar') and pl not in('estadio_noche','estadio_dia','porteria','calle','playa'): pl='estadio_noche'
-        if i and pl==data['scenes'][i-1].get('_pro',{}).get('place') and pl=='foco' and i%3==0: pass
-        s['_pro']={'place':pl,'actors':A,'object':ob,'label':_s(s.get('label')).upper()[:16]}
+        s['_pro']={'place':pl,'actors':A,'object':ob,'label':lab}

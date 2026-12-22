@@ -512,6 +512,10 @@ def _chat(prompt: str, temperature=0.2) -> dict:
     raise RuntimeError(f"verificación sin respuesta: {last}")
 
 
+class RejectedScript(RuntimeError):
+    """El verificador ha encontrado datos falsos cuando el guion ya estaba elegido: hay que empezar con otro."""
+
+
 def verify(data: dict) -> bool:
     """Segunda pasada: otro "experto" revisa los datos. Corrige frases sueltas; si lo esencial es falso, False."""
     text = "\n".join(f"[{i}] {s['text']}" for i, s in enumerate(data["scenes"]))
@@ -523,6 +527,7 @@ def verify(data: dict) -> bool:
     probs = [p for p in (res.get("problemas") or []) if isinstance(p, str)]
     if res.get("real") is False:
         print(f"[verificación] DESCARTADO: {'; '.join(probs)[:300]}")
+        data["_false"] = True
         return False
     fixed = 0
     first_before = data["scenes"][0]["text"]
@@ -552,6 +557,7 @@ def verify(data: dict) -> bool:
         return False
     if config.FAST and fixed > 2:  # tantas correcciones = la historia no se sostiene y el guion queda incoherente
         print(f"[verificación] DESCARTADO: {fixed} frases con errores: {'; '.join(probs)[:300]}")
+        data["_false"] = True
         return False
     if config.FAST and data["scenes"][0]["text"] != first_before:
         print("[verificación] DESCARTADO: el gancho no era cierto")
@@ -648,14 +654,16 @@ def shorter_hook(data: dict) -> bool:
     trial = {**data, "scenes": [dict(x) for x in s]}  # se verifica una copia: aquí no se tocan las demás frases
     if hook_problem(data) or not verify(trial) or trial["scenes"][0]["text"] != new:
         s[0]["text"] = old
+        if trial.get("_false"):  # no es culpa del gancho nuevo: la historia tiene datos falsos
+            raise RejectedScript(data.get("topic", ""))
         return False
     print(f"[gancho] acortado: '{old}' -> '{s[0]['text']}'")
     return True
 
 
-def generate(history: list) -> dict:
+def generate(history: list, avoid=()) -> dict:
     """Escribe el guion, comprueba que no repite tema y lo verifica; si falla, prueba con otro (hasta 4)."""
-    avoid = []
+    avoid = list(avoid)
     tries = 8 if config.ONLY_CATEGORIES else 4
     for _ in range(tries):
         data = _draft(history, avoid)

@@ -90,6 +90,10 @@ def make_video(script: dict, work: str, demo=False) -> str:
         words = tts.synthesize(narration, voice)
         if config.FAST:
             words = quick_hook(script, words, voice)
+        # la voz devuelve las palabras sin puntuación: se recupera para que un subtítulo no junte dos frases
+        plain = " ".join(s["text"].strip() for s in script["scenes"]).split()
+        if len(plain) == len(words):
+            words = [{**w, "word": p} for w, p in zip(words, plain)]
         images = None
         if not animated:
             from src import images as img_mod
@@ -157,7 +161,20 @@ def main():
     print(f"[guion] {script['category']} -> {script['topic']}")
 
     assign_series(script, history)
-    mp4 = make_video(script, work, demo=args.demo)
+    rejected = []
+    while True:
+        try:
+            mp4 = make_video(script, work, demo=args.demo)
+            break
+        except Exception as e:
+            if type(e).__name__ != "RejectedScript" or len(rejected) >= 2:
+                raise
+            rejected.append(script["topic"])
+            print(f"[guion] descartado después de la voz por datos falsos ({script['topic']}); empiezo con otro")
+            script = script_gen.generate(history, rejected)
+            script["duration_mode"] = script_mode
+            print(f"[guion] {script['category']} -> {script['topic']}")
+            assign_series(script, history)
     caption = build_caption(script)
     with open(f"{config.OUTPUT_DIR}/caption.txt", "w", encoding="utf-8") as f:
         f.write(caption)
