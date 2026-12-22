@@ -1409,5 +1409,20 @@
     "hook_seconds": 2.0,
     "topic": "El Real Madrid ganó la Copa de Europa con un trofeo prestado",
     "title": "Real Madrid ganó su primera copa prestada"
+  },
+  {
+    "date": "2026-12-22",
+    "category": "videojuegos: secretos y curiosidades",
+    "style": "animado",
+    "series": "Secretos gamer",
+    "episode": 7,
+    "hook": "¡Matas al creador en Doom 2!",
+    "first_line": "¡En Doom matas a su creador!",
+    "duration_mode": "rapido",
+    "seconds": 30.0,
+    "voice": "gemini:Puck",
+    "hook_seconds": 1.76,
+    "topic": "La cabeza de John Romero oculta en Doom 2",
+    "title": "El jefe final de Doom 2 era la cabeza de John Romero"
   }
 ]
