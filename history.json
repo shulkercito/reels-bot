@@ -1411,5 +1411,21 @@
     "look": "pro",
     "topic": "La prueba de sonido secreta de Michael Jackson en Sonic 3",
     "title": "La música oculta de Michael Jackson en Sonic 3"
+  },
+  {
+    "date": "2026-12-22",
+    "category": "fútbol: anécdotas, récords y momentos legendarios",
+    "style": "animado",
+    "series": "Fútbol de leyenda",
+    "episode": 5,
+    "hook": "Más Champions que ligas",
+    "first_line": "Ganaron más Champions que ligas.",
+    "duration_mode": "rapido",
+    "seconds": 34.3,
+    "voice": "gemini:Puck",
+    "hook_seconds": 1.82,
+    "look": "pro",
+    "topic": "Nottingham Forest récord Copas de Europa vs ligas",
+    "title": "Ganaron más Champions que ligas"
   }
 ]
