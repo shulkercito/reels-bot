@@ -175,7 +175,30 @@ NO_QUOTA = set()  # modelos que han dicho "sin cupo" (429): no se vuelven a inte
 RESTING = {}      # modelo -> hora hasta la que se salta por estar saturado (503 seguidos)
 
 
+WAITED = 0.0          # segundos esperados hoy a que se liberen los modelos buenos
+WAIT_BUDGET = 720     # como mucho 12 min: después se acepta el modelo flojo
+WEAK_MODELS = ("gemini-3.1-flash-lite",)  # se inventa historias: solo si no queda otra
+
+
+def _patience(models) -> list:
+    """Modo rápido: si los modelos buenos están saturados, espera a que se liberen antes de usar el flojo."""
+    global WAITED
+    good = [m for m in models if m not in WEAK_MODELS]
+    while config.FAST and WAITED < WAIT_BUDGET and any(m not in NO_QUOTA for m in good):
+        now = time.time()
+        free = [m for m in good if m not in NO_QUOTA and RESTING.get(m, 0) < now]
+        if free:
+            return free
+        print(f"[guion] modelos buenos saturados; espero 90 s ({WAITED:.0f} s esperados)")
+        time.sleep(90)
+        WAITED += 90
+    return []
+
+
 def _usable(models):
+    patient = _patience(models)
+    if patient:
+        return patient
     now = time.time()
     ok = [m for m in models if m not in NO_QUOTA and RESTING.get(m, 0) < now]
     return ok or [m for m in models if m not in NO_QUOTA] or models
@@ -187,6 +210,41 @@ def _quota(r, model):
         raise LookupError(f"modelo {model} sin cupo hoy")
 
 
+IDEA_PROMPT = """Propón 6 historias REALES para un vídeo corto de la temática "{category}", sobre: {angle}.
+Condiciones de cada una:
+- Muy documentada (prensa, libros, entrevistas, Wikipedia). Si dudas de que ocurriera exactamente así, NO la pongas.
+- Sorprende en una frase y sale algo que casi todo el mundo conoce.
+- Nada de leyendas urbanas, muertes ni accidentes con víctimas.
+- NO repitas ninguna de estas ya publicadas: {used}
+Devuelve SOLO JSON: {{"ideas": [{{"tema": "pocas palabras", "hecho": "qué pasó en 1-2 frases, con nombres y año",
+"seguridad": 0-100 (cuánto te juegas a que es cierto en todos los detalles), "interes": 1-10}}]}}"""
+
+
+def pick_idea(category: str, history: list, avoid, angles: list) -> str:
+    """Primero se elige una historia segura y no repetida; el guion se escribe después sobre ella."""
+    used = ", ".join([h["topic"] for h in history[-150:] if h.get("topic")] + list(avoid)) or "ninguna"
+    angle = random.choice(angles)
+    for angle in random.sample(angles, min(3, len(angles))):
+        try:
+            ideas = _chat(IDEA_PROMPT.format(category=category, angle=angle, used=used), temperature=0.7).get("ideas") or []
+        except Exception as e:
+            print(f"[idea] sin respuesta ({str(e)[:100]})")
+            continue
+        good = []
+        for x in ideas:
+            try:
+                if (float(x.get("seguridad", 0)) >= 90 and _str(x.get("hecho"))
+                        and not is_repeat({"topic": _str(x.get("tema"))}, history + [{"topic": a} for a in avoid])):
+                    good.append((float(x.get("interes", 0)), _str(x["tema"]), _str(x["hecho"])))
+            except Exception:
+                pass
+        if good:
+            _, tema, hecho = max(good)
+            print(f"[idea] {angle} -> {tema}: {hecho}")
+            return f"{tema}. {hecho}"
+    return angle
+
+
 def _draft(history: list, avoid=()) -> dict:
     if not config.LLM_API_KEY:
         raise RuntimeError("Falta LLM_API_KEY")
@@ -196,8 +254,7 @@ def _draft(history: list, avoid=()) -> dict:
     if config.ONLY_CATEGORIES and not config.FORCE_CATEGORY:
         opts = next((v for k, v in config.ANGLES.items() if category.lower().startswith(k)), [])
         if opts:
-            angle = random.choice(opts)
-            print(f"[guion] enfoque: {angle}")
+            angle = pick_idea(category, history, avoid, opts)
     used = ", ".join(dict.fromkeys([h["topic"] for h in history[-150:] if h.get("topic")] + list(avoid))) or "ninguno"
     if style == "animado":
         from src import anim
@@ -216,7 +273,7 @@ def _draft(history: list, avoid=()) -> dict:
     prompt = PROMPT.format(
         category=category, lang=config.LANGUAGE, history=used,
         extra=(f"\nINDICACIONES ESPECIALES (obligatorias): {config.FORCE_NOTES}\n" if config.FORCE_NOTES else "")
-        + (f"\nENFOQUE OBLIGATORIO de este vídeo: {angle}. Busca ahí una historia real, poco contada y bien documentada.\n" if angle else "")
+        + (f"\nHISTORIA OBLIGATORIA de este vídeo: {angle}. Cuenta ESTA historia tal cual pasó. Si no sabes un detalle con seguridad, no lo pongas.\n" if angle else "")
         + (FAST_RULES if config.FAST else ""),
         scene_rules=rules, scene_schema=schema.replace("{{", "{").replace("}}", "}"),
         wmin=config.TARGET_WORDS[0], wmax=config.TARGET_WORDS[1],
@@ -251,7 +308,7 @@ def _draft(history: list, avoid=()) -> dict:
                 if r.status_code in (429, 500, 502, 503, 504):
                     busy += 1
                     if busy >= 2:  # saturado de verdad: descansa 10 min y prueba ya el siguiente modelo
-                        RESTING[model] = time.time() + 600
+                        RESTING[model] = time.time() + (150 if config.FAST else 600)
                         raise LookupError(f"modelo {model} saturado ({r.status_code}), lo salto 10 min")
                     raise ConnectionError(f"{r.status_code} servidor saturado: {r.text[:150]}")
                 r.raise_for_status()
@@ -271,6 +328,8 @@ def _draft(history: list, avoid=()) -> dict:
                 wait = 15 * (attempt + 1)
                 print(f"[guion] {model} intento {attempt + 1} falló: {e} — espero {wait}s")
                 time.sleep(wait)
+    if config.FAST and WAITED < WAIT_BUDGET:  # los buenos se han saturado a la vez: se espera y se repite
+        return _draft(history, avoid)
     raise RuntimeError(f"No se pudo generar el guion: {last_err}")
 
 
@@ -475,6 +534,12 @@ def verify(data: dict) -> bool:
         return False
     if hook_problem(data):  # la corrección ha dejado el gancho flojo: mejor otro guion
         print(f"[verificación] el gancho corregido quedó flojo ({hook_problem(data)}); pido otro guion")
+        return False
+    if config.FAST and fixed > 2:  # tantas correcciones = la historia no se sostiene y el guion queda incoherente
+        print(f"[verificación] DESCARTADO: {fixed} frases con errores: {'; '.join(probs)[:300]}")
+        return False
+    if config.FAST and data["scenes"][0]["text"] != first_before:
+        print("[verificación] DESCARTADO: el gancho no era cierto")
         return False
     print(f"[verificación] OK ({fixed} frases corregidas){': ' + '; '.join(probs)[:300] if probs else ''}")
     return True
