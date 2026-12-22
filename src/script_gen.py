@@ -256,7 +256,11 @@ def _draft(history: list, avoid=()) -> dict:
         if opts:
             angle = pick_idea(category, history, avoid, opts)
     used = ", ".join(dict.fromkeys([h["topic"] for h in history[-150:] if h.get("topic")] + list(avoid))) or "ninguno"
-    if style == "animado":
+    use_pro = style == "animado" and any(category.lower().startswith(p) for p in config.PRO_CATEGORIES)
+    if use_pro:
+        from src import pro
+        rules, schema = pro.prompt_rules(), pro.SCHEMA
+    elif style == "animado":
         from src import anim
         from src import catalog, creatures, custom, emoji, explain, scenery
         parts = sorted({p for d in creatures.PARTS.values() for p in d})
@@ -280,6 +284,11 @@ def _draft(history: list, avoid=()) -> dict:
         smin=config.TARGET_SCENES[0], smax=config.TARGET_SCENES[1],
         secs=f"unos {round(sum(config.TARGET_WORDS) / 2 / 2.5)} segundos",
     )
+    if use_pro:
+        prompt = prompt.replace('  "scenes": [', '  "cast": {"nombre_corto": {"role": "...", "sex": "m", "skin": "...", "hair": "...", "style": "...", "beard": "", '
+                                '"glasses": false, "shirt": "...", "shorts": "...", "number": ""}},\n  "scenes": [', 1)
+        prompt = prompt.replace("Que se VEA lo que se dice: elige creature/custom/icon y\n  una acción que muestren", "Que se VEA lo que se dice: elige personajes, objeto y\n  acción que muestren")
+        prompt = prompt.replace("(cambia creature, icon, scene o action)", "(cambia actors, do, object o place)")
     # Si un modelo está saturado (503/429) o no existe (404), prueba el siguiente.
     models = [config.LLM_MODEL]
     if config.LLM_PROVIDER == "gemini":
@@ -317,6 +326,9 @@ def _draft(history: list, avoid=()) -> dict:
                 _fix_hook(data)
                 data["category"] = category
                 data["style"] = style
+                if use_pro:
+                    pro.clean(data)
+                    data["look"] = "pro"
                 print(f"[guion] generado con {model} (estilo {style}, {sum(len(x['text'].split()) for x in data['scenes'])} palabras)")
                 return data
             except LookupError as e:
@@ -500,6 +512,10 @@ def _chat(prompt: str, temperature=0.2) -> dict:
     raise RuntimeError(f"verificación sin respuesta: {last}")
 
 
+class RejectedScript(RuntimeError):
+    """El verificador ha encontrado datos falsos cuando el guion ya estaba elegido: hay que empezar con otro."""
+
+
 def verify(data: dict) -> bool:
     """Segunda pasada: otro "experto" revisa los datos. Corrige frases sueltas; si lo esencial es falso, False."""
     text = "\n".join(f"[{i}] {s['text']}" for i, s in enumerate(data["scenes"]))
@@ -511,6 +527,7 @@ def verify(data: dict) -> bool:
     probs = [p for p in (res.get("problemas") or []) if isinstance(p, str)]
     if res.get("real") is False:
         print(f"[verificación] DESCARTADO: {'; '.join(probs)[:300]}")
+        data["_false"] = True
         return False
     fixed = 0
     first_before = data["scenes"][0]["text"]
@@ -540,6 +557,7 @@ def verify(data: dict) -> bool:
         return False
     if config.FAST and fixed > 2:  # tantas correcciones = la historia no se sostiene y el guion queda incoherente
         print(f"[verificación] DESCARTADO: {fixed} frases con errores: {'; '.join(probs)[:300]}")
+        data["_false"] = True
         return False
     if config.FAST and data["scenes"][0]["text"] != first_before:
         print("[verificación] DESCARTADO: el gancho no era cierto")
@@ -592,6 +610,9 @@ def split_long(scenes: list):
         b["action"] = random.choice([x for x in anim.ACTIONS if x not in ("walk", "run", s.get("action"))])
         b["second"] = ""
         b["_closeup"] = True   # el segundo plano entra ya en primer plano
+        if s.get("_pro"):      # que no repita la carrera o el chute en el segundo plano
+            b["_pro"] = {**s["_pro"], "actors": [{**x, "do": "hablar" if x["do"] in ("correr", "caminar", "chutar", "parar", "sorpresa") else x["do"]}
+                                                 for x in s["_pro"]["actors"]]}
         out += [a, b]
     scenes[:] = out
 
@@ -633,14 +654,16 @@ def shorter_hook(data: dict) -> bool:
     trial = {**data, "scenes": [dict(x) for x in s]}  # se verifica una copia: aquí no se tocan las demás frases
     if hook_problem(data) or not verify(trial) or trial["scenes"][0]["text"] != new:
         s[0]["text"] = old
+        if trial.get("_false"):  # no es culpa del gancho nuevo: la historia tiene datos falsos
+            raise RejectedScript(data.get("topic", ""))
         return False
     print(f"[gancho] acortado: '{old}' -> '{s[0]['text']}'")
     return True
 
 
-def generate(history: list) -> dict:
+def generate(history: list, avoid=()) -> dict:
     """Escribe el guion, comprueba que no repite tema y lo verifica; si falla, prueba con otro (hasta 4)."""
-    avoid = []
+    avoid = list(avoid)
     tries = 8 if config.ONLY_CATEGORIES else 4
     for _ in range(tries):
         data = _draft(history, avoid)

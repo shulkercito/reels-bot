@@ -90,6 +90,10 @@ def make_video(script: dict, work: str, demo=False) -> str:
         words = tts.synthesize(narration, voice)
         if config.FAST:
             words = quick_hook(script, words, voice)
+        # la voz devuelve las palabras sin puntuación: se recupera para que un subtítulo no junte dos frases
+        plain = " ".join(s["text"].strip() for s in script["scenes"]).split()
+        if len(plain) == len(words):
+            words = [{**w, "word": p} for w, p in zip(words, plain)]
         images = None
         if not animated:
             from src import images as img_mod
@@ -157,7 +161,20 @@ def main():
     print(f"[guion] {script['category']} -> {script['topic']}")
 
     assign_series(script, history)
-    mp4 = make_video(script, work, demo=args.demo)
+    rejected = []
+    while True:
+        try:
+            mp4 = make_video(script, work, demo=args.demo)
+            break
+        except Exception as e:
+            if type(e).__name__ != "RejectedScript" or len(rejected) >= 2:
+                raise
+            rejected.append(script["topic"])
+            print(f"[guion] descartado después de la voz por datos falsos ({script['topic']}); empiezo con otro")
+            script = script_gen.generate(history, rejected)
+            script["duration_mode"] = script_mode
+            print(f"[guion] {script['category']} -> {script['topic']}")
+            assign_series(script, history)
     caption = build_caption(script)
     with open(f"{config.OUTPUT_DIR}/caption.txt", "w", encoding="utf-8") as f:
         f.write(caption)
@@ -167,7 +184,7 @@ def main():
              "style": script.get("style"), "series": script.get("series"), "episode": script.get("episode"),
              "hook": script.get("hook_title"), "first_line": script["scenes"][0]["text"] if script.get("scenes") else "",
              "duration_mode": script.get("duration_mode"), "seconds": script.get("seconds"),
-             "voice": script.get("voice", ""), "hook_seconds": script.get("hook_seconds"),
+             "voice": script.get("voice", ""), "hook_seconds": script.get("hook_seconds"), "look": script.get("look", ""),
              "topic": script["topic"], "title": script["title"]}
 
     publish = not args.no_publish and not args.demo and os.getenv("PUBLISH", "false").lower() == "true"
