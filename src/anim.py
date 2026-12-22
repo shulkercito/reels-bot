@@ -974,6 +974,9 @@ def _wrap(ctx, text, max_w):
 def draw_hook(ctx, text, T, show=3.0, word=""):
     """Gancho grande arriba, visible YA en el primer fotograma (sirve también de portada).
     La palabra clave (el número o el nombre) va en rojo y el cartel entra con un pequeño "golpe"."""
+    if config.FAST:
+        draw_hook_clean(ctx, text, T, word=word)
+        return
     if not text or T > show:
         return
     out = ease_out((T - (show - 0.3)) / 0.3) if T > show - 0.3 else 0.0
@@ -1023,6 +1026,45 @@ def draw_hook(ctx, text, T, show=3.0, word=""):
             ctx.move_to(x, y)
             ctx.text_path(wd)
             ctx.set_source_rgb(0.9, 0.1, 0.15) if hot else ctx.set_source_rgb(*INK)
+            ctx.fill()
+            x += ctx.text_extents(wd).x_advance + space
+    ctx.restore()
+
+
+def draw_hook_clean(ctx, text, T, word="", show=2.3):
+    """Modo rápido: el dato en letras con borde, arriba del todo y sin cartel, para no tapar lo que se ve."""
+    if not text or T > show:
+        return
+    k = 1 - (ease_out((T - (show - 0.2)) / 0.2) if T > show - 0.2 else 0.0)
+    if k <= 0.02:
+        return
+    ctx.save()
+    ctx.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    size = 104
+    ctx.set_font_size(size)
+    lines = _wrap(ctx, text.upper(), 940)
+    while (len(lines) > 2 or max(ctx.text_extents(l).width for l in lines) > 960) and size > 60:
+        size -= 4
+        ctx.set_font_size(size)
+        lines = _wrap(ctx, text.upper(), 940)
+    lh = size * 1.14
+    s_ = k * (1 + 0.05 * math.exp(-T * 9) * math.cos(T * 22))
+    ctx.translate(W / 2, 190 + lh * len(lines) / 2)
+    ctx.scale(s_, s_)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    key = re.sub(r"[^\w]", "", (word or "").upper())
+    space = ctx.text_extents("A A").x_advance - ctx.text_extents("AA").x_advance
+    for n, line in enumerate(lines):
+        e = ctx.text_extents(line)
+        x, y = -e.width / 2 - e.x_bearing, -lh * len(lines) / 2 + lh * n + lh * 0.8
+        for wd in line.split(" "):
+            ctx.move_to(x, y)
+            ctx.text_path(wd)
+            ctx.set_source_rgb(*INK)
+            ctx.set_line_width(22)
+            ctx.stroke_preserve()
+            hot = key and re.sub(r"[^\w]", "", wd) == key
+            ctx.set_source_rgb(1, 0.86, 0.1) if hot else ctx.set_source_rgb(1, 1, 1)
             ctx.fill()
             x += ctx.text_extents(wd).x_advance + space
     ctx.restore()
@@ -1101,7 +1143,7 @@ def render_silent(scenes: list, durations: list, out_mp4: str, hook: str = "", s
     if hook:  # mientras se ve el gancho, las escenas que empiezan antes no muestran su palabra clave
         start = 0.0
         for sc_, d_ in zip(scenes, durations):
-            if start < 3.0:
+            if start < (2.0 if config.FAST else 3.0):
                 sc_["_nokw"] = True
             start += d_
     for j, (sc_, d_) in enumerate(zip(scenes, durations)):
@@ -1114,8 +1156,11 @@ def render_silent(scenes: list, durations: list, out_mp4: str, hook: str = "", s
         crowded = bool(sc_.get("second") or sc_.get("creature") or sc_.get("icon") or sc_.get("_sticker"))
         z = 1.12 if busy else (1.2 if crowded else 1.3)
         piv = 1560 if busy else 1640  # dónde queda el suelo en pantalla
-        close = (not busy and not sc_.get("_cont") and dd >= 2.6 and sc_.get("action") not in ("walk", "run")
-                 and tt >= max(1.3, dd * 0.5))
+        still = not busy and not sc_.get("_cont") and sc_.get("action") not in ("walk", "run")
+        if config.FAST:  # ningún plano dura más de ~2 s: corte a primer plano a mitad (o desde el principio)
+            close = still and j > 0 and (bool(sc_.get("_closeup")) or (dd >= 2.0 and tt >= dd * 0.5))
+        else:
+            close = still and dd >= 2.6 and tt >= max(1.3, dd * 0.5)
         focus = None
         if close:
             focus = sc_.get("_focus_obj") if (j % 2 and sc_.get("_focus_obj")) else sc_.get("_focus_head")
@@ -1172,7 +1217,8 @@ def render_silent(scenes: list, durations: list, out_mp4: str, hook: str = "", s
             shot(c, i, t, dur)
         if not (i > 0 and t < TR):
             draw_impact(c, sc, t, dur)
-        draw_series(c, series)
+        if not (config.FAST and hook and T <= 2.3):  # el arranque, limpio
+            draw_series(c, series)
         draw_hook(c, hook, T, word=hook_word)
         draw_follow(c, series, T, total)
 
