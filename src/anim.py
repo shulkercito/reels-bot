@@ -918,7 +918,9 @@ def draw_impact(ctx, sc, t, dur):
         return
     draw_speedlines(ctx, 1 - dt / 0.45 if dt < 0.45 else 0)
     busy = bool(sc.get("zoom"))
-    if is_num:
+    if sc.get("_pro"):  # los personajes son más altos: el rótulo va por encima
+        draw_big_number(ctx, kw, dt, y=375) if is_num else draw_keyword(ctx, kw, dt, y=355)
+    elif is_num:
         draw_big_number(ctx, kw, dt, y=420 if busy else 520)
     else:
         draw_keyword(ctx, kw, dt, y=400 if busy else 500)
@@ -1172,6 +1174,10 @@ def render_silent(scenes: list, durations: list, out_mp4: str, hook: str = "", s
 
     def shot(c, j, tt, dd):
         """Cámara cerrada sobre la acción; se mueve sola (acercamiento lento y leve desplazamiento lateral)."""
+        if scenes[j].get("_pro"):  # estilo detallado: tiene su propia cámara y escenario
+            from src import pro
+            pro.draw_shot(c, scenes[j], tt, dd, j)
+            return
         k = min(max(tt / max(dd, 0.1), 0.0), 1.2)
         side = j
         while side > 0 and scenes[side].get("_cont"):  # la lupa continúa: la cámara se queda donde estaba

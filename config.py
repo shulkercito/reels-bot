@@ -69,6 +69,9 @@ ANGLES = {
                     "un personaje famoso que iba a ser otra cosa", "un error de programación que se quedó en el juego"],
 }
 
+# Temáticas que se dibujan con el estilo detallado (src/pro.py). PRO_STYLE=0 vuelve a los monigotes.
+PRO_CATEGORIES = ["fútbol", "videojuegos"] if os.getenv("PRO_STYLE", "1") != "0" else []
+
 # Peso de cada temática al elegir (por defecto 1). Las historias de personas y engaños son las que más
 # visitas dan; la ciencia pura queda como minoría.
 CATEGORY_WEIGHTS = {

@@ -256,7 +256,11 @@ def _draft(history: list, avoid=()) -> dict:
         if opts:
             angle = pick_idea(category, history, avoid, opts)
     used = ", ".join(dict.fromkeys([h["topic"] for h in history[-150:] if h.get("topic")] + list(avoid))) or "ninguno"
-    if style == "animado":
+    use_pro = style == "animado" and any(category.lower().startswith(p) for p in config.PRO_CATEGORIES)
+    if use_pro:
+        from src import pro
+        rules, schema = pro.prompt_rules(), pro.SCHEMA
+    elif style == "animado":
         from src import anim
         from src import catalog, creatures, custom, emoji, explain, scenery
         parts = sorted({p for d in creatures.PARTS.values() for p in d})
@@ -280,6 +284,11 @@ def _draft(history: list, avoid=()) -> dict:
         smin=config.TARGET_SCENES[0], smax=config.TARGET_SCENES[1],
         secs=f"unos {round(sum(config.TARGET_WORDS) / 2 / 2.5)} segundos",
     )
+    if use_pro:
+        prompt = prompt.replace('  "scenes": [', '  "cast": {"nombre_corto": {"role": "...", "sex": "m", "skin": "...", "hair": "...", "style": "...", "beard": "", '
+                                '"glasses": false, "shirt": "...", "shorts": "...", "number": ""}},\n  "scenes": [', 1)
+        prompt = prompt.replace("Que se VEA lo que se dice: elige creature/custom/icon y\n  una acción que muestren", "Que se VEA lo que se dice: elige personajes, objeto y\n  acción que muestren")
+        prompt = prompt.replace("(cambia creature, icon, scene o action)", "(cambia actors, do, object o place)")
     # Si un modelo está saturado (503/429) o no existe (404), prueba el siguiente.
     models = [config.LLM_MODEL]
     if config.LLM_PROVIDER == "gemini":
@@ -317,6 +326,9 @@ def _draft(history: list, avoid=()) -> dict:
                 _fix_hook(data)
                 data["category"] = category
                 data["style"] = style
+                if use_pro:
+                    pro.clean(data)
+                    data["look"] = "pro"
                 print(f"[guion] generado con {model} (estilo {style}, {sum(len(x['text'].split()) for x in data['scenes'])} palabras)")
                 return data
             except LookupError as e:
@@ -592,6 +604,9 @@ def split_long(scenes: list):
         b["action"] = random.choice([x for x in anim.ACTIONS if x not in ("walk", "run", s.get("action"))])
         b["second"] = ""
         b["_closeup"] = True   # el segundo plano entra ya en primer plano
+        if s.get("_pro"):      # que no repita la carrera o el chute en el segundo plano
+            b["_pro"] = {**s["_pro"], "actors": [{**x, "do": "hablar" if x["do"] in ("correr", "caminar", "chutar", "parar", "sorpresa") else x["do"]}
+                                                 for x in s["_pro"]["actors"]]}
         out += [a, b]
     scenes[:] = out
 

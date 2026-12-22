@@ -167,7 +167,7 @@ def main():
              "style": script.get("style"), "series": script.get("series"), "episode": script.get("episode"),
              "hook": script.get("hook_title"), "first_line": script["scenes"][0]["text"] if script.get("scenes") else "",
              "duration_mode": script.get("duration_mode"), "seconds": script.get("seconds"),
-             "voice": script.get("voice", ""), "hook_seconds": script.get("hook_seconds"),
+             "voice": script.get("voice", ""), "hook_seconds": script.get("hook_seconds"), "look": script.get("look", ""),
              "topic": script["topic"], "title": script["title"]}
 
     publish = not args.no_publish and not args.demo and os.getenv("PUBLISH", "false").lower() == "true"
