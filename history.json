@@ -1397,5 +1397,23 @@
     "title": "Entró a Moscú sin permiso para robar Tetris",
     "instagram_id": "17960213733275270",
     "youtube_id": "UMRPwv4Dv2U"
+  },
+  {
+    "date": "2026-12-23",
+    "category": "fútbol: anécdotas, récords y momentos legendarios",
+    "style": "animado",
+    "series": "Fútbol de leyenda",
+    "episode": 5,
+    "hook": "La volea imposible de Van Basten",
+    "first_line": "Van Basten clavó lo imposible.",
+    "duration_mode": "rapido",
+    "seconds": 32.8,
+    "voice": "gemini:Puck",
+    "hook_seconds": 2.0,
+    "look": "pro",
+    "topic": "La volea imposible de Marco van Basten en 1988",
+    "title": "Van Basten anotó la volea imposible en 1988",
+    "instagram_id": "18101467085449067",
+    "youtube_id": "ezC4G5ZQ-9k"
   }
 ]
