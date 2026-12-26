@@ -2,7 +2,7 @@
 <script type="module">
 // Motor de los vídeos de Kaida. Recibe un plan (kaida/plan.json) y dibuja el fotograma que se le pida.
 import {T,crear,cargar,escenario,limpiar} from './personaje.js';import {trae,montaReal} from './reales.js';import {E} from './garaje.js';import {MUNDOS} from './mundos.js';import {PIEZAS,pieza} from './piezas.js';import {CALLE,montaCalle} from './calle.js';import {alVolante} from './interior.js';import {retro,consola} from './ps1.js';
-const W=360,H=640,plan=await(await fetch('/plan.json')).json(),V=await(await fetch('kaida.json')).json();
+globalThis.CARRIL=3.4;const W=360,H=640,plan=await(await fetch('/plan.json')).json(),V=await(await fetch('kaida.json')).json();
 await cargar();for(const s of[40,90])await document.fonts.load(s+'px P');
 const gl=document.getElementById('gl'),ren=new T.WebGLRenderer({canvas:gl,antialias:false,preserveDrawingBuffer:true,logarithmicDepthBuffer:true});ren.shadowMap.enabled=true;ren.shadowMap.type=T.BasicShadowMap;ren.setSize(W,H,false);const pinta=consola(ren,W,H),ctx=document.getElementById('o').getContext('2d');
 const K={};const kaida=g=>{if(!K[g]){const p=crear({...V,gesto:g});retro(p.grupo,{k:.14,err:.05,pelo:.8,cara:.3,min:130});K[g]=p}return K[g]};

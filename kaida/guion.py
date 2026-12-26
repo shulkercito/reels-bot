@@ -71,7 +71,8 @@ Devuelve SOLO JSON:
 "caption": "1 o 2 frases con el dato y una pregunta para comentar", "hashtags": ["#coches", "... (5 en total)"]}}"""
 
 REVISION = """Eres mecánico e ingeniero de automoción y revisas un guion antes de publicarlo. Sé estricto con los datos y con las explicaciones
-de cómo funciona cada cosa, pero acepta simplificaciones correctas.
+de cómo funciona cada cosa. Es divulgación para gente de la calle: acepta el lenguaje coloquial, las comparaciones y las simplificaciones
+que no lleven a una idea equivocada. Si una frase está mal, no tumbes el guion: reescríbela en "correcciones".
 Tema: {topic}
 Texto en pantalla: {gancho}
 {texto}
@@ -106,7 +107,7 @@ def _limpia(g):
     """Deja solo valores que el motor conoce. Devuelve el motivo si el guion no sirve."""
     es = [e for e in g.get("escenas") or [] if isinstance(e, dict) and str(e.get("frase", "")).strip()]
     n = sum(len(e["frase"].split()) for e in es)
-    if not 6 <= len(es) <= 9 or not 70 <= n <= 120:
+    if not 6 <= len(es) <= 9 or not 70 <= n <= 125:
         return f"{len(es)} escenas y {n} palabras"
     if not str(g.get("gancho", "")).strip() or len(g["gancho"].split()) > 8:
         return "gancho vacío o largo"
@@ -163,8 +164,8 @@ def crea(historial):
     p = PROMPT.format(coches=_lista(COCHES), interior=", ".join(CON_INTERIOR), rectos=", ".join(RECTOS), taller=", ".join(TALLER), piezas=_lista(PIEZAS),
                       mundos=_lista(MUNDOS), poses=_lista(POSES), gestos=", ".join(GESTOS), hechos="; ".join(hechos[-80:]) or "ninguno")
     fallo = ""
-    for n in range(5):
-        g = script_gen._chat(p + (f"\n\nTu intento anterior no valió: {fallo}. Escribe otro." if fallo else ""), temperature=1.0)
+    for n in range(7):
+        g = script_gen._chat(p + (f"\n\nTu intento anterior no valió: {fallo}. Escribe otro con el mismo tema sin esos fallos, o cambia de tema." if fallo else ""), temperature=1.0)
         fallo = _limpia(g) or (f"tema repetido ({g.get('topic')})" if script_gen.is_repeat(g, historial) else "")
         fallo = fallo or _revisa(g) or _limpia(g)  # sin revisión de datos no hay vídeo
         if not fallo:
