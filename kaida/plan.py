@@ -32,8 +32,10 @@ def crea(guion, palabras, audio):
         e["ini"] = 0 if k == 0 else esc[k - 1]["fin"]
         sig = esc[k + 1]["_p"][0]["start"] if k + 1 < len(esc) else None
         e["fin"] = round(max(p[-1]["end"] - .05, sig - .1), 3) if sig else round(dur + 1, 3)
-        r = e.get("rotulo")
-        if r:  # el rótulo sale cuando se dice su primera palabra; si no se dice, al empezar
+        D = e.get("dato") or {}
+        r = e.get("rotulo") or " ".join(map(str, [D.get("unidad", ""), *(D.get("a") or [])]))
+        e["rot"] = e["ini"] + .15
+        if r and D.get("tipo") != "lista":  # el rótulo sale cuando se dice su primera palabra; si no se dice, al empezar
             c = [w["start"] for w in p if align.norm(w["word"]) and align.norm(w["word"]) in {align.norm(q) for q in r.split() if len(q) > 3}]
             e["rot"] = round((c or [e["ini"] + .15])[0] - .05, 3)
         # subtítulos de 2-4 palabras, sin mezclar frases

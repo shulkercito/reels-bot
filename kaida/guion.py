@@ -54,6 +54,10 @@ ESCENAS: usa SOLO estos valores.
 - "pose" (en habla y coche): {poses}
 - "gesto": {gestos}
 - "rotulo": en 2 o 3 escenas, 1 a 3 palabras en MAYÚSCULAS con la cifra, el nombre o el resultado clave de esa frase (nada de palabras sueltas sin gracia); en las demás "".
+- "dato": en 2 o 3 escenas, una gráfica en vez de "rotulo" (nunca los dos a la vez); en las demás null. Formatos:
+  {{"tipo": "medidor", "valor": 280, "max": 400, "unidad": "CV"}} = un reloj que sube hasta esa cifra. Solo cifras seguras que se digan en la frase.
+  {{"tipo": "compara", "a": ["ANTES", "280"], "b": ["DESPUÉS", "320"]}} = dos cosas enfrentadas, 1 o 2 palabras cada una.
+  {{"tipo": "lista", "puntos": ["DOS TURBOS", "SEIS CILINDROS"]}} = 2 o 3 puntos de 1 a 3 palabras que salen uno tras otro.
 - Lo que se ve tiene que ser lo que se dice. Si nombras un coche de la lista, que salga ese. No nombres coches que no estén en ella.
 - Que cada escena cambie de tipo, coche, pieza o mundo respecto a la anterior. Al menos una "conduce".
 - "pieza" solo en estos mundos, cambiando de uno a otro: {taller}. Como mucho 3 escenas "pieza" en todo el vídeo.
@@ -63,7 +67,7 @@ TEMAS YA HECHOS (elige otro distinto): {hechos}
 
 Devuelve SOLO JSON:
 {{"topic": "tema en pocas palabras", "title": "título para YouTube, máximo 60 caracteres, con el dato", "gancho": "...",
-"escenas": [{{"frase": "...", "tipo": "...", "coche": "", "pieza": "", "mundo": "...", "pose": "...", "gesto": "...", "rotulo": ""}}],
+"escenas": [{{"frase": "...", "tipo": "...", "coche": "", "pieza": "", "mundo": "...", "pose": "...", "gesto": "...", "rotulo": "", "dato": null}}],
 "caption": "1 o 2 frases con el dato y una pregunta para comentar", "hashtags": ["#coches", "... (5 en total)"]}}"""
 
 REVISION = """Eres mecánico e ingeniero de automoción y revisas un guion antes de publicarlo. Sé estricto con los datos y con las explicaciones
@@ -78,6 +82,24 @@ Devuelve SOLO JSON: {{"valido": true o false (false si la idea principal o el ga
 
 def _lista(d):
     return ", ".join(f"{k} ({v})" for k, v in d.items())
+
+
+def _dato(d):
+    """Solo pasan los formatos que el motor sabe dibujar."""
+    if not isinstance(d, dict):
+        return None
+    tx = lambda v, n: str(v).strip().upper()[:n]
+    try:
+        if d.get("tipo") == "medidor" and float(d["valor"]) > 0:
+            v = float(d["valor"])
+            return {"tipo": "medidor", "valor": v, "max": max(v, float(d.get("max") or v * 1.25)), "unidad": tx(d.get("unidad") or "", 8)}
+        if d.get("tipo") == "compara" and len(d["a"]) == 2 and len(d["b"]) == 2:
+            return {"tipo": "compara", "a": [tx(x, 14) for x in d["a"]], "b": [tx(x, 14) for x in d["b"]]}
+        if d.get("tipo") == "lista" and len(d["puntos"]) >= 2:
+            return {"tipo": "lista", "puntos": [tx(x, 24) for x in d["puntos"][:3]]}
+    except (KeyError, TypeError, ValueError):
+        pass
+    return None
 
 
 def _limpia(g):
@@ -95,7 +117,8 @@ def _limpia(g):
         e["mundo"] = e.get("mundo") if e.get("mundo") in MUNDOS else "tokio"
         e["pose"] = e.get("pose") if e.get("pose") in POSES else "cruzada"
         e["gesto"] = e.get("gesto") if e.get("gesto") in GESTOS else "chula"
-        e["rotulo"] = str(e.get("rotulo") or "").strip().upper()[:22]
+        e["dato"] = _dato(e.get("dato"))
+        e["rotulo"] = "" if e["dato"] else str(e.get("rotulo") or "").strip().upper()[:22]
         t = e.get("tipo") if e.get("tipo") in TIPOS else "habla"
         if t == "pieza" and not e["pieza"] or t in ("coche", "conduce") and not e["coche"]:
             t = "habla"
@@ -107,7 +130,7 @@ def _limpia(g):
             antes = es[i - 1]["mundo"] if i else ""
             if e["mundo"] not in TALLER or e["mundo"] == antes:
                 e["mundo"] = next(m for m in TALLER[i % 5:] + TALLER if m != antes)
-        elif t != "conduce" and e["mundo"] == "autopista":
+        elif t == "coche" and e["mundo"] in ("puerto", "costa") or t != "conduce" and e["mundo"] == "autopista":
             e["mundo"] = "gasolinera"
         if t == "habla" and e["mundo"] in ("roma", "leon"):
             e["coche"] = ""
@@ -121,7 +144,7 @@ def _limpia(g):
 
 
 def _revisa(g):
-    texto = "\n".join(f"[{i}] {e['frase']}" for i, e in enumerate(g["escenas"]))
+    texto = "\n".join(f"[{i}] {e['frase']}" + (f" (en pantalla: {json.dumps(e['dato'], ensure_ascii=False)})" if e.get("dato") else "") for i, e in enumerate(g["escenas"]))
     r = script_gen._chat(REVISION.format(topic=g.get("topic"), gancho=g["gancho"], texto=texto))
     pr = "; ".join(p for p in r.get("problemas") or [] if isinstance(p, str))[:300]
     cor = r.get("correcciones") or []
