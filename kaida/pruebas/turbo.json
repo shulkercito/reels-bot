@@ -1,0 +1,9 @@
+{"gancho":"¿QUÉ MUEVE UN TURBO?","escenas":[
+{"frase":"¿Sabes qué mueve un turbo? ¡Los gases del escape! Lo que tu coche tira a la basura.","tipo":"habla","mundo":"tokio","coche":"skyline","pose":"senalar"},
+{"frase":"Mira. El humo sale del motor a toda leche y hace girar esta rueda.","tipo":"pieza","mundo":"garaje","pieza":"turbo"},
+{"frase":"Y esa rueda está unida a otra, que chupa aire de la calle y lo mete a presión en el motor.","tipo":"pieza","mundo":"garaje","pieza":"radiador"},
+{"frase":"Más aire, más gasolina. ¡Más explosión!","tipo":"coche","mundo":"gasolinera","coche":"skyline","rotulo":"¡MÁS EXPLOSIÓN!"},
+{"frase":"¿Y sabes a cuánto gira? ¡A más de cien mil vueltas por minuto! Un motor normal no pasa de siete mil.","tipo":"conduce","mundo":"autopista","coche":"supra","rotulo":"100.000 RPM"},
+{"frase":"¿Y por qué tarda en empujar? Porque primero tiene que coger carrerilla. Eso es el lag.","tipo":"conduce","mundo":"tunel","coche":"s14","rotulo":"TURBO LAG"},
+{"frase":"¿Y el pssst de las pelis? El aire que sobra, que se escapa cuando sueltas el gas.","tipo":"coche","mundo":"circuito","coche":"r35"},
+{"frase":"Mándaselo a tu colega, ¡el que hace pssst con la boca!","tipo":"habla","mundo":"costa","coche":"nsx","pose":"presenta","gesto":"feliz"}]}
