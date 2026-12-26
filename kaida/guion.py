@@ -13,6 +13,7 @@ MUNDOS = {"tokio": "calle de neones", "madrid": "Gran Vía de noche", "leon": "p
           "puerto": "puerto de montaña", "autopista": "de noche", "tunel": "luces naranjas", "circuito": "recta de meta",
           "costa": "carretera junto al mar", "meseta": "recta entre campos", "garaje": "parking subterráneo", "gasolinera": "de noche"}
 RECTOS = ["madrid", "paris", "nuevayork", "tokio", "londres", "sanfrancisco", "autopista", "tunel", "circuito", "meseta"]
+TALLER = ["garaje", "circuito", "tokio", "gasolinera", "meseta"]
 PIEZAS = {"turbo": "turbo", "linea4": "motor de 4 en línea", "linea6": "motor de 6 en línea", "v8": "motor V8", "rotativo": "motor rotativo",
           "piston": "pistón y biela", "ciguenal": "cigüeñal", "freno": "disco y pinza de freno", "suspension": "muelle y amortiguador",
           "cambio": "caja de cambios", "diferencial": "diferencial", "escape": "línea de escape", "radiador": "radiador e intercooler",
@@ -38,7 +39,7 @@ REGLAS DEL TEXTO
 - Explica el PROCESO de verdad (qué empuja a qué, por qué pasa), con palabras de la calle. Si usas un término técnico, tradúcelo.
 - Castellano de España, de colega: con preguntas, exclamaciones y algún vacile. Números escritos en letra.
 - Solo datos seguros y comprobables. Si no estás segura de una cifra, no la pongas. Nada de animar a correr en la calle.
-- La última frase pide mandárselo a alguien, con una broma sobre el tema ("Mándaselo a tu colega, ¡el que hace pssst con la boca!").
+- La última frase pide mandárselo a alguien, con una broma NUEVA sobre el tema de este vídeo (nada de copiar bromas de otros vídeos).
 - Nada de accidentes ni muertes.
 
 ESCENAS: usa SOLO estos valores.
@@ -52,10 +53,11 @@ ESCENAS: usa SOLO estos valores.
 - "mundo": {mundos}
 - "pose" (en habla y coche): {poses}
 - "gesto": {gestos}
-- "rotulo": en 2 o 3 escenas, 1 a 3 palabras en MAYÚSCULAS con el dato clave de esa frase; en las demás "".
+- "rotulo": en 2 o 3 escenas, 1 a 3 palabras en MAYÚSCULAS con la cifra, el nombre o el resultado clave de esa frase (nada de palabras sueltas sin gracia); en las demás "".
 - Lo que se ve tiene que ser lo que se dice. Si nombras un coche de la lista, que salga ese. No nombres coches que no estén en ella.
 - Que cada escena cambie de tipo, coche, pieza o mundo respecto a la anterior. Al menos una "conduce".
-- "pieza" va siempre en el mundo "garaje".
+- "pieza" solo en estos mundos, cambiando de uno a otro: {taller}. Como mucho 3 escenas "pieza" en todo el vídeo.
+- "autopista" solo sirve para "conduce".
 
 TEMAS YA HECHOS (elige otro distinto): {hechos}
 
@@ -102,10 +104,16 @@ def _limpia(g):
         if t == "conduce" and e["mundo"] not in RECTOS:
             e["mundo"] = "autopista"
         if t == "pieza":
-            e["mundo"] = "garaje"
+            antes = es[i - 1]["mundo"] if i else ""
+            if e["mundo"] not in TALLER or e["mundo"] == antes:
+                e["mundo"] = next(m for m in TALLER[i % 5:] + TALLER if m != antes)
+        elif t != "conduce" and e["mundo"] == "autopista":
+            e["mundo"] = "gasolinera"
         if t == "habla" and e["mundo"] in ("roma", "leon"):
             e["coche"] = ""
         e["tipo"] = t
+    if sum(e["tipo"] == "pieza" for e in es) > 4:
+        return "demasiadas escenas de piezas"
     if sum(e["tipo"] == "habla" for e in es) > 4:
         return "demasiadas escenas hablando a cámara"
     g["escenas"], g["gancho"] = es, g["gancho"].strip().upper()
@@ -129,7 +137,7 @@ def _revisa(g):
 
 def crea(historial):
     hechos = [h["topic"] for h in historial if h.get("topic")]
-    p = PROMPT.format(coches=_lista(COCHES), interior=", ".join(CON_INTERIOR), rectos=", ".join(RECTOS), piezas=_lista(PIEZAS),
+    p = PROMPT.format(coches=_lista(COCHES), interior=", ".join(CON_INTERIOR), rectos=", ".join(RECTOS), taller=", ".join(TALLER), piezas=_lista(PIEZAS),
                       mundos=_lista(MUNDOS), poses=_lista(POSES), gestos=", ".join(GESTOS), hechos="; ".join(hechos[-80:]) or "ninguno")
     fallo = ""
     for n in range(5):

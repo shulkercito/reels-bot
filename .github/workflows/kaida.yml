@@ -28,7 +28,7 @@ jobs:
           key: whisper-base
       - name: Dependencias
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2-dev pkg-config
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk libcairo2-dev pkg-config
           pip install -r requirements.txt playwright
       - name: Crear el vídeo
         env:

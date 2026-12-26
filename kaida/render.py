@@ -66,7 +66,7 @@ def _graba(plan, frames, uno):
 def _tramo(a):
     plan, ini, fin, out = a
     ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-r", "30", "-i", "-",
-                           "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", out],
+                           "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-maxrate", "9M", "-bufsize", "18M", "-pix_fmt", "yuv420p", out],
                           stdin=subprocess.PIPE)
     _graba(plan, range(ini, fin), lambda i, j: ff.stdin.write(j))
     ff.stdin.close()
