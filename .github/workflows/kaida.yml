@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # para dejar el último vídeo en la rama kaida-salida
 
 concurrency: kaida
 
@@ -50,3 +50,9 @@ jobs:
             output/caption.txt
             output/plan.json
           retention-days: 14
+      - name: Dejar el último vídeo en la rama kaida-salida (sin acumular historial)
+        run: |
+          mkdir /tmp/s && cp output/*.mp4 /tmp/s/kaida.mp4 && cp output/caption.txt output/plan.json /tmp/s/
+          cd /tmp/s && git init -q -b kaida-salida && git add -A
+          git -c user.name=reels-bot -c user.email=actions@github.com commit -qm "último vídeo de Kaida"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" kaida-salida
