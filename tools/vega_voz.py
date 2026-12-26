@@ -38,7 +38,7 @@ def main():
             subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f.name, "-ac", "1", out], check=True)
         ok += 1
         print(f"[{voz}] guardada en {out}")
-    if not ok:
+    if not ok and not all(os.path.exists(f"{base}_{v}.flac") for v in g["voces"]):
         sys.exit("No se grabó ninguna voz")
 
 
