@@ -1469,5 +1469,23 @@
     "title": "Un incendio real creó Los Sims",
     "instagram_id": "18134930416856449",
     "youtube_id": "uYSgX8u7SGc"
+  },
+  {
+    "date": "2026-12-27",
+    "category": "fútbol: anécdotas, récords y momentos legendarios",
+    "style": "animado",
+    "series": "Fútbol de leyenda",
+    "episode": 7,
+    "hook": "Pagó millones por su siesta",
+    "first_line": "El Madrid pagó su siesta.",
+    "duration_mode": "rapido",
+    "seconds": 26.1,
+    "voice": "gemini:Puck",
+    "hook_seconds": 1.4,
+    "look": "pro",
+    "topic": "La siesta de Julien Faubert en el Real Madrid",
+    "title": "Julien Faubert cobró del Real Madrid por dormir",
+    "instagram_id": "18084609044407496",
+    "youtube_id": "x5Evazuyl74"
   }
 ]
