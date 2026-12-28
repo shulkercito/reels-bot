@@ -7,7 +7,9 @@ Uso: python -m tools.kaida_stats salida.json [anterior.json]
 import datetime as dt
 import json
 import os
+import re
 import sys
+import textwrap
 import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 
@@ -22,9 +24,22 @@ NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/sche
       "m": "http://search.yahoo.com/mrss/"}
 
 
-def _titulo(texto: str) -> str:
+def _titulo(texto: str, largo: int = 90) -> str:
     linea = next((x.strip() for x in (texto or "").splitlines() if x.strip()), "")
-    return " ".join(p for p in linea.split() if p.lower() != "#shorts")[:90] or "Sin título"
+    return " ".join(p for p in linea.split() if p.lower() != "#shorts")[:largo] or "Sin título"
+
+
+def _palabras(texto: str) -> set:
+    return {p for p in re.findall(r"\w+", texto.lower()) if len(p) >= 5}
+
+
+def _titulos_ig(redes: dict):
+    """Instagram no tiene títulos: se usa el del mismo vídeo en YouTube (mismo día y tema) o la primera frase."""
+    for v in redes.get("ig", {}).get("videos", []):
+        iguales = [y["titulo"] for y in redes.get("yt", {}).get("videos", [])
+                   if y["fecha"] == v["fecha"] and _palabras(y["titulo"]) & _palabras(v["texto"])]
+        frase = re.split(r"(?<=[.!?])\s", v["texto"])[0].rstrip(".")
+        v["titulo"] = iguales[0] if len(iguales) == 1 else textwrap.shorten(frase, 70, placeholder="…")
 
 
 def lee_instagram() -> dict:
@@ -52,7 +67,7 @@ def lee_instagram() -> dict:
         except (RuntimeError, LookupError) as e:  # sin dato: None, nunca 0
             print(f"::warning::ig {m['id']}: {e}")
             visitas = None
-        videos.append({"red": "ig", "id": m["id"], "titulo": _titulo(m.get("caption")), "url": m["permalink"],
+        videos.append({"red": "ig", "id": m["id"], "texto": _titulo(m.get("caption"), 200), "url": m["permalink"],
                        "fecha": m["timestamp"][:10], "visitas": visitas, "likes": m.get("like_count")})
     if videos and all(v["visitas"] is None for v in videos):
         raise RuntimeError("la clave no deja leer las visitas")
@@ -92,6 +107,7 @@ def junta(antes: dict, lectores: dict, ahora: dt.datetime) -> tuple:
         except Exception as e:  # una red caída no debe borrar la otra
             fallos.append(red)
             print(f"::warning::{red}: {type(e).__name__}: {e}")
+    _titulos_ig(redes)
     hoy = ahora.astimezone(ZoneInfo("Europe/Madrid")).date().isoformat()
     dias = [d for d in antes.get("dias", []) if d["dia"] != hoy]
     if redes:
