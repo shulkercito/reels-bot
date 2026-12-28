@@ -1,0 +1,43 @@
+name: Estadísticas de Kaida
+
+# Cada hora lee visitas y me gusta de @kaidalowpoly y los deja en la rama kaida-stats, para el widget del móvil.
+# No publica vídeos ni toca main.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: kaida-stats
+
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: Leer las estadísticas
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: |
+          mkdir -p /tmp/s
+          # si la rama existe pero no se puede bajar, el paso falla y así no se pierde el historial
+          if [ -n "$(git ls-remote origin refs/heads/kaida-stats)" ]; then
+            git fetch -q --depth 1 origin kaida-stats
+            git show FETCH_HEAD:kaida.json > /tmp/antes.json
+          fi
+          python -u -m tools.kaida_stats /tmp/s/kaida.json /tmp/antes.json
+      - name: Guardar en la rama kaida-stats
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/s && git init -q -b kaida-stats && git add kaida.json
+          git -c user.name=reels-bot -c user.email=actions@github.com commit -qm "Estadísticas de Kaida"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" kaida-stats
