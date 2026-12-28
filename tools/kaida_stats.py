@@ -13,9 +13,8 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-import config
-
 USUARIO = "kaidalowpoly"
+IG_ID = "17841424207870255"
 CANAL = "UCKpC6DPfsd2fHy3lpI3Ks3A"
 MAX_VIDEOS = 30
 DIAS = 60
@@ -29,20 +28,35 @@ def _titulo(texto: str) -> str:
 
 
 def lee_instagram() -> dict:
-    """Consulta pública de una cuenta profesional (Business Discovery) con la clave de este bot."""
-    from src import instagram
-    token = instagram._token()
-    campos = ("followers_count,media.limit(50){id,caption,media_product_type,permalink,timestamp,"
-              "like_count,view_count}")
-    r = requests.get(f"{instagram._api_base(token)}/{config.IG_USER_ID}", timeout=30, params={
-        "fields": f"business_discovery.username({USUARIO}){{{campos}}}", "access_token": token})
-    cuenta = instagram._check(r)["business_discovery"]
-    reels = [m for m in cuenta.get("media", {}).get("data", []) if m.get("media_product_type") == "REELS"]
-    # sin view_count no hay dato: None, nunca 0
-    return {"seguidores": cuenta.get("followers_count"), "videos": [
-        {"red": "ig", "id": m["id"], "titulo": _titulo(m.get("caption")), "url": m["permalink"],
-         "fecha": m["timestamp"][:10], "visitas": m.get("view_count"), "likes": m.get("like_count")}
-        for m in reels[:MAX_VIDEOS]]}
+    """Reels de la propia cuenta de Kaida, con su clave (secret KAIDA_IG_TOKEN), que solo se usa aquí."""
+    token = "".join(os.environ["KAIDA_IG_TOKEN"].split())
+    cab = {"Authorization": f"Bearer {token}"}  # en la cabecera, para que no salga en ningún registro
+
+    base = "https://graph.instagram.com" if token.startswith("IG") else "https://graph.facebook.com"
+
+    def pide(ruta, **params):
+        d = requests.get(f"{base}/v23.0/{ruta}", params=params, headers=cab, timeout=30).json()
+        if "error" in d:
+            raise RuntimeError(f"Instagram: {d['error'].get('message')}")
+        return d
+
+    cuenta = pide(IG_ID, fields="username,followers_count")
+    if cuenta["username"] != USUARIO:
+        raise RuntimeError(f"la clave es de {cuenta['username']}, no de {USUARIO}")
+    medios = pide(f"{IG_ID}/media", limit=50,
+                  fields="id,caption,media_product_type,permalink,timestamp,like_count").get("data", [])
+    videos = []
+    for m in [m for m in medios if m.get("media_product_type") == "REELS"][:MAX_VIDEOS]:
+        try:
+            visitas = int(pide(f"{m['id']}/insights", metric="views")["data"][0]["values"][0]["value"])
+        except (RuntimeError, LookupError) as e:  # sin dato: None, nunca 0
+            print(f"::warning::ig {m['id']}: {e}")
+            visitas = None
+        videos.append({"red": "ig", "id": m["id"], "titulo": _titulo(m.get("caption")), "url": m["permalink"],
+                       "fecha": m["timestamp"][:10], "visitas": visitas, "likes": m.get("like_count")})
+    if videos and all(v["visitas"] is None for v in videos):
+        raise RuntimeError("la clave no deja leer las visitas")
+    return {"seguidores": cuenta.get("followers_count"), "videos": videos}
 
 
 def lee_youtube() -> dict:
@@ -92,7 +106,11 @@ def main():
     if anterior and os.path.exists(anterior):
         with open(anterior, encoding="utf-8") as f:
             antes = json.load(f)
-    lectores = {"ig": lee_instagram, "yt": lee_youtube}
+    lectores = {"yt": lee_youtube}
+    if os.getenv("KAIDA_IG_TOKEN", "").strip():
+        lectores["ig"] = lee_instagram
+    else:
+        print("::notice::Falta KAIDA_IG_TOKEN: solo se lee YouTube.")
     datos, fallos = junta(antes, lectores, dt.datetime.now(dt.timezone.utc))
     if len(fallos) == len(lectores):
         sys.exit("No se ha podido leer ninguna red: el archivo se queda como estaba.")

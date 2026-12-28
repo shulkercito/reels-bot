@@ -24,8 +24,7 @@ jobs:
       - run: pip install -q requests
       - name: Leer las estadísticas
         env:
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          KAIDA_IG_TOKEN: ${{ secrets.KAIDA_IG_TOKEN }}
         run: |
           mkdir -p /tmp/s
           # si la rama existe pero no se puede bajar, el paso falla y así no se pierde el historial
