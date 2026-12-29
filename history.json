@@ -1505,5 +1505,23 @@
     "title": "Epic Games tendió una trampa judicial a Apple",
     "instagram_id": "18037336241683819",
     "youtube_id": "nwE5R59BvUQ"
+  },
+  {
+    "date": "2026-12-29",
+    "category": "fútbol: anécdotas, récords y momentos legendarios",
+    "style": "animado",
+    "series": "Fútbol de leyenda",
+    "episode": 8,
+    "hook": "Messi fichó en una servilleta",
+    "first_line": "Firmaron a Messi en una servilleta.",
+    "duration_mode": "rapido",
+    "seconds": 30.1,
+    "voice": "gemini:Puck",
+    "hook_seconds": 2.0,
+    "look": "pro",
+    "topic": "El primer contrato de Messi en una servilleta",
+    "title": "Messi firmó su primer contrato en una servilleta",
+    "instagram_id": "17994876296944250",
+    "youtube_id": "4R0dygul8Ig"
   }
 ]
