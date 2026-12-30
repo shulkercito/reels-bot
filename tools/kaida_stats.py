@@ -20,6 +20,8 @@ IG_ID = "17841424207870255"
 CANAL = "UCKpC6DPfsd2fHy3lpI3Ks3A"
 MAX_VIDEOS = 30
 DIAS = 60
+COCHES = {"supra": r"\bsupra", "rx7": r"\brx[\s-]?(7|siete)", "charger": r"\bcharger", "ae86": r"\b(ae|hachi)[\s-]?(86|roku)",
+          "skyline": r"\b(skyline|r34)", "porsche": r"\b(porsche|gt3)", "nsx": r"\bnsx", "evo": r"\bevo"}
 NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015",
       "m": "http://search.yahoo.com/mrss/"}
 
@@ -42,6 +44,29 @@ def _titulos_ig(redes: dict):
         v["titulo"] = iguales[0] if len(iguales) == 1 else textwrap.shorten(frase, 70, placeholder="…")
 
 
+def _cuenta_votos(comentarios: list) -> dict:
+    """Cuántas personas nombran cada coche. Una por persona (vale su último comentario con un solo coche)."""
+    voto = {}
+    for c in sorted(comentarios, key=lambda c: c.get("timestamp", "")):
+        quien = c.get("username") or (c.get("from") or {}).get("username") or c.get("id")
+        texto = (c.get("text") or "").lower()
+        coches = [k for k, patron in COCHES.items() if re.search(patron, texto)]
+        if quien != USUARIO and len(coches) == 1:
+            voto[quien] = coches[0]
+    return {k: n for k in COCHES if (n := list(voto.values()).count(k))}
+
+
+def _votos(medio: dict, pide) -> dict | None:
+    """Solo salen cifras: ni nombres ni textos, porque el archivo es público. None si la clave no deja leerlos."""
+    if not medio.get("comments_count"):
+        return {}
+    try:
+        return _cuenta_votos(pide(f"{medio['id']}/comments", fields="id,text,username,timestamp", limit=100).get("data", []))
+    except RuntimeError as e:
+        print(f"::warning::comentarios {medio['id']}: {e}")
+        return None
+
+
 def lee_instagram() -> dict:
     """Reels de la propia cuenta de Kaida, con su clave (secret KAIDA_IG_TOKEN), que solo se usa aquí."""
     token = "".join(os.environ["KAIDA_IG_TOKEN"].split())
@@ -59,7 +84,7 @@ def lee_instagram() -> dict:
     if cuenta["username"] != USUARIO:
         raise RuntimeError(f"la clave es de {cuenta['username']}, no de {USUARIO}")
     medios = pide(f"{IG_ID}/media", limit=50,
-                  fields="id,caption,media_product_type,permalink,timestamp,like_count").get("data", [])
+                  fields="id,caption,media_product_type,permalink,timestamp,like_count,comments_count").get("data", [])
     videos = []
     for m in [m for m in medios if m.get("media_product_type") == "REELS"][:MAX_VIDEOS]:
         try:
@@ -68,7 +93,8 @@ def lee_instagram() -> dict:
             print(f"::warning::ig {m['id']}: {e}")
             visitas = None
         videos.append({"red": "ig", "id": m["id"], "texto": _titulo(m.get("caption"), 200), "url": m["permalink"],
-                       "fecha": m["timestamp"][:10], "visitas": visitas, "likes": m.get("like_count")})
+                       "fecha": m["timestamp"][:10], "visitas": visitas, "likes": m.get("like_count"),
+                       "comentarios": m.get("comments_count"), "votos": _votos(m, pide)})
     if videos and all(v["visitas"] is None for v in videos):
         raise RuntimeError("la clave no deja leer las visitas")
     return {"seguidores": cuenta.get("followers_count"), "videos": videos}
@@ -112,7 +138,10 @@ def junta(antes: dict, lectores: dict, ahora: dt.datetime) -> tuple:
     dias = [d for d in antes.get("dias", []) if d["dia"] != hoy]
     if redes:
         dias.append({"dia": hoy, **{r: d["visitas"] for r, d in redes.items()}})
-    return {"version": 1, "actualizado": ahora.isoformat(timespec="seconds"),
+    seguidores = antes.get("seguidores_ig", [])
+    if "ig" in lectores and "ig" not in fallos:
+        seguidores = seguidores + [[ahora.isoformat(timespec="minutes"), redes["ig"]["seguidores"]]]
+    return {"version": 1, "seguidores_ig": seguidores[-24 * 30:], "actualizado": ahora.isoformat(timespec="seconds"),
             "redes": redes, "dias": dias[-DIAS:]}, fallos
 
 
