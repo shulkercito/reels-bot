@@ -1559,5 +1559,23 @@
     "title": "Le tiraron un cochinillo asado a Figo",
     "instagram_id": "18121394036157093",
     "youtube_id": "OLNA5UPiBRo"
+  },
+  {
+    "date": "2027-01-01",
+    "category": "videojuegos: secretos y curiosidades",
+    "style": "animado",
+    "series": "Secretos gamer",
+    "episode": 12,
+    "hook": "Treyarch casi prohíbe los Zombis",
+    "first_line": "¡Treyarch casi prohíbe sus zombis!",
+    "duration_mode": "rapido",
+    "seconds": 30.4,
+    "voice": "gemini:Puck",
+    "hook_seconds": 1.9,
+    "look": "pro",
+    "topic": "El origen casi prohibido del modo Zombis en Call of Duty",
+    "title": "Treyarch intentó borrar el modo Zombis",
+    "instagram_id": "18658904707019955",
+    "youtube_id": "aJrxzG6E4Lw"
   }
 ]
